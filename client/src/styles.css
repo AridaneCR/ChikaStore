@@ -731,3 +731,11 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
 .event-editor { padding: 20px; box-shadow: none; }
 .user-row-text .admin-tags { display: flex; flex-direction: row; }
 .stepper button:disabled { opacity: 0.3; cursor: not-allowed; background: none; }
+
+/* Entradas agotadas: «Agotaditto» */
+.agotaditto-stamp { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; pointer-events: none; transform: translate(-50%, -50%) rotate(8deg); }
+.agotaditto-stamp img { width: 100px; height: auto; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.agotaditto-stamp span { margin-top: -14px; font-family: var(--font-display); font-weight: 900; font-size: 1rem; letter-spacing: 0.03em; color: #fff; background: #8e6fc1; border: 3px solid #fff; border-radius: 10px; padding: 1px 10px; transform: rotate(-12deg); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.event-card.compact .agotaditto-stamp img { width: 78px; }
+.agotaditto-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #6b4fa0; background: #f1ebfa; border: 1px solid #d9cbef; border-radius: 999px; padding: 4px 12px 4px 6px; }
+.agotaditto-badge img { width: 26px; height: auto; }

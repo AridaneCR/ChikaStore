@@ -48,6 +48,12 @@ export function EventCard({ ev, onChanged, compact = false }) {
     <article className={`card event-card${compact ? ' compact' : ''}${ev.owned ? ' owned' : ''}`}>
       <div className="event-media">
         {ev.imageUrl ? <img src={ev.imageUrl} alt="" loading="lazy" /> : <div className="event-media-empty"><Icon name="calendar" size={40} stroke={1.4} /></div>}
+        {soldOut && !ev.owned && !isPast && (
+          <div className="agotaditto-stamp" aria-hidden="true">
+            <img src="/agotaditto-sticker.png" alt="" width="207" height="191" />
+            <span>¡Agotaditto!</span>
+          </div>
+        )}
         {start && (
           <span className="event-date" aria-hidden="true"><strong>{dayNum(start)}</strong><small>{monthShort(start)}</small></span>
         )}
@@ -61,7 +67,7 @@ export function EventCard({ ev, onChanged, compact = false }) {
           {start && <li><Icon name="calendar" size={15} /> {longDate(start)} · {time(start)}{end ? `–${time(end)}` : ''}</li>}
           {ev.event?.location && <li><Icon name="pin" size={15} /> {ev.event.location}</li>}
           {ev.stock !== null && ev.stock !== undefined && !ev.owned && !isPast && (
-            <li className={ev.stock <= 5 ? 'red' : ''}><Icon name="ticket" size={15} /> {soldOut ? 'Entradas agotadas' : `Quedan ${ev.stock} ${ev.stock === 1 ? 'entrada' : 'entradas'}`}</li>
+            <li className={ev.stock <= 5 ? 'red' : ''}><Icon name="ticket" size={15} /> {soldOut ? 'Agotaditto: no quedan entradas' : `Quedan ${ev.stock} ${ev.stock === 1 ? 'entrada' : 'entradas'}`}</li>
           )}
         </ul>
         {ev.description && <p className="event-desc">{ev.description}</p>}
@@ -82,9 +88,13 @@ export function EventCard({ ev, onChanged, compact = false }) {
         ) : isPast ? (
           <span className="muted">Evento terminado</span>
         ) : (
-          <button className="btn btn-primary" disabled={soldOut} onClick={buy}>
-            <Icon name="ticket" size={16} /> {soldOut ? 'Agotadas' : inCart ? 'En el carrito' : 'Comprar entrada'}
-          </button>
+          soldOut ? (
+            <span className="agotaditto-badge"><img src="/agotaditto.png" alt="" width="26" height="24" /> Agotaditto</span>
+          ) : (
+            <button className="btn btn-primary" onClick={buy}>
+              <Icon name="ticket" size={16} /> {inCart ? 'En el carrito' : 'Comprar entrada'}
+            </button>
+          )
         )}
       </div>
       {editing && <QuickEditProduct product={ev} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onChanged?.(); }} />}
