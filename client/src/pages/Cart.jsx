@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import CardArt from '../components/CardArt';
 import Icon, { Coin } from '../components/Icon';
-import { CodePill, Empty, Modal, StatusBadge } from '../components/ui';
+import { CodePill, Empty, Modal, PremiumStar, StatusBadge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { navigate } from '../router';
@@ -13,7 +13,9 @@ export default function Cart() {
   const { user, refresh } = useAuth();
   // Productos que solo se venden en euros: si hay alguno, no se puede pagar con CHIKACOINS
   const euroOnly = lines.filter((l) => !acceptsCoins(l.product));
-  const coinsAllowed = euroOnly.length === 0;
+  // Pagar con CHIKACOINS: solo clientes premium y si todo el carrito acepta CC
+  const isPremium = Boolean(user?.premium);
+  const coinsAllowed = isPremium && euroOnly.length === 0;
   const [currency, setCurrency] = useState(coinsAllowed ? 'COINS' : 'EUR');
   useEffect(() => {
     if (!coinsAllowed && currency === 'COINS') setCurrency('EUR');
@@ -91,7 +93,9 @@ export default function Cart() {
             <span className="pay-head"><Coin size={16} /> CHIKACOINS</span>
             <span className="pay-total cc">{coinsAllowed ? formatCoins(totals.coins) : '—'}</span>
             <small>
-              {!coinsAllowed
+              {!isPremium
+                ? <>Solo para clientes <strong>premium</strong> <PremiumStar user={{ premium: true }} size={13} />. Pregunta en la tienda cómo serlo.</>
+                : !coinsAllowed
                 ? <>No disponible: {euroOnly.map((l) => `«${l.product.name}»`).join(', ')} {euroOnly.length === 1 ? 'solo se vende' : 'solo se venden'} en euros.</>
                 : user.balanceCoins >= totals.coins
                 ? <>Se descuenta de tu saldo. El pedido queda <strong className="green">pagado</strong> al instante.</>

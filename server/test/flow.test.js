@@ -68,6 +68,10 @@ test('flujo completo: registro, compra en coins y en euros, pago en tienda, canc
   assert.equal(prod.status, 201);
   const pid = prod.data._id;
 
+  // Pagar con CHIKACOINS es solo para premium
+  assert.equal((await call('/orders', { method: 'POST', token: ana, body: { currency: 'COINS', items: [{ productId: pid, quantity: 1 }] } })).status, 403);
+  await call(`/admin/users/${anaId}`, { method: 'PATCH', token: admin, body: { premium: true } });
+
   // Compra en coins sin saldo → 402
   assert.equal((await call('/orders', { method: 'POST', token: ana, body: { currency: 'COINS', items: [{ productId: pid, quantity: 1 }] } })).status, 402);
 
@@ -307,7 +311,7 @@ test('login social: Google y Discord crean o vinculan la cuenta', async () => {
 test('productos sin CHIKACOINS y quitar saldo desde el panel', async () => {
   await User.create({ fullName: 'Admin 2', email: 'admin2@test.com', password: await bcrypt.hash('adminadmin', 10), role: 'admin' });
   const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin2@test.com', password: 'adminadmin' } })).data.token;
-  const reg = await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Leo', email: 'leo@test.com', password: 'clave1234', balanceEurCents: 2000, balanceCoins: 5000 } });
+  const reg = await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Leo', email: 'leo@test.com', password: 'clave1234', balanceEurCents: 2000, balanceCoins: 5000, premium: true } });
   const leoId = reg.data.id;
   const leo = (await call('/auth/login', { method: 'POST', body: { identifier: 'leo@test.com', password: 'clave1234' } })).data.token;
 

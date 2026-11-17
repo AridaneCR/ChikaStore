@@ -111,7 +111,7 @@ export default function Shop() {
       <section className="perks">
         <div className="card perk-card"><span className="perk-icon"><Icon name="store" /></span><div><strong>Reserva y recoge</strong><p>Haz tu pedido online y pásate por la tienda.</p></div></div>
         <div className="card perk-card"><span className="perk-icon"><Icon name="target" /></span><div><strong>1 € = 100 CHIKACOINS</strong><p>Cada compra en euros suma monedas a tu saldo.</p></div></div>
-        <div className="card perk-card"><span className="perk-icon"><Icon name="zap" /></span><div><strong>Paga con monedas</strong><p>Con CHIKACOINS tu pedido queda pagado al momento.</p></div></div>
+        <div className="card perk-card"><span className="perk-icon"><Icon name="zap" /></span><div><strong>Paga con monedas</strong><p>Clientes premium: con CHIKACOINS tu pedido queda pagado al momento.</p></div></div>
       </section>
 
       <section className="section">
@@ -233,7 +233,7 @@ export function AboutCoins() {
         <p><strong>Las CHIKACOINS (CC) son la moneda de ChikakuShop.</strong> Cada producto tiene un precio en euros y otro en CHIKACOINS.</p>
         <ul>
           <li><strong>Cómo se ganan:</strong> por cada euro que pagas en un pedido recibes 100 CC. Se suman cuando el pedido queda pagado.</li>
-          <li><strong>Cómo se gastan:</strong> en el carrito elige pagar con CHIKACOINS. Se descuentan de tu saldo y el pedido queda pagado al momento.</li>
+          <li><strong>Cómo se gastan:</strong> si eres cliente <strong>premium ★</strong>, en el carrito elige pagar con CHIKACOINS. Se descuentan de tu saldo y el pedido queda pagado al momento.</li>
           <li><strong>Pagar en euros:</strong> si tienes saldo en € se descuenta de ahí. Si no, el pedido queda pendiente y lo pagas al recogerlo en la tienda.</li>
         </ul>
         <p>Cada pedido tiene un código (por ejemplo <span className="code-pill">2026-4821</span>). Enséñalo en la tienda para recogerlo.</p>

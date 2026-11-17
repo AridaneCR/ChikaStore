@@ -16,7 +16,7 @@ Tienda online de cartas, juegos y snacks con toques de rol (d20, cartas). Los cl
 | Saldos | Cada usuario tiene saldo en **€** (prepago: lo carga el admin) y en **CHIKACOINS**. |
 | Precios | Cada producto tiene precio en € y, si el admin lo activa (interruptor **Venta con CHIKACOINS**), también en CHIKACOINS. Si un carrito tiene algún producto solo en €, ese pedido se paga en euros. |
 | Catálogo | 9 categorías fijas (Sobres, Fundas, Accesorios TCG, Bebidas, Snacks, Juegos de mesa, Dados, Merchandising, Otros) y etiquetas **Nuevo**, **Destacado** y **Oferta**, que alimentan las secciones de la portada. |
-| Pagar con CHIKACOINS | Se descuenta del saldo y el pedido queda **pagado** al momento. Si no hay saldo suficiente, no deja comprar. |
+| Pagar con CHIKACOINS | **Solo clientes premium.** Se descuenta del saldo y el pedido queda **pagado** al momento. Si no hay saldo suficiente, no deja comprar. |
 | Pagar en € | Si el saldo en € cubre el total, se descuenta y queda **pagado**. Si no, queda **sin pagar** y se paga en la tienda (el admin lo marca como pagado). |
 | Recompensa | 1 € = 100 CHIKACOINS. Se dan al **pagar** un pedido en euros, no al hacerlo. Las compras con CHIKACOINS no generan CHIKACOINS. |
 | Nº de pedido | Secuencial y único (1, 2, 3…). |
