@@ -265,7 +265,7 @@ router.patch('/events/:id', async (req, res) => {
 router.get('/events/:id/attendees', async (req, res) => {
   const holders = await TicketHolder.find({ event: req.params.id })
     .sort({ createdAt: 1 })
-    .populate('user', 'fullName email adminAlias')
+    .populate('user', 'fullName email adminAlias premium')
     .populate('order', 'orderNumber code status total currency')
     .lean();
   res.json(holders.map((h) => ({ id: h._id, at: h.createdAt, user: h.user, order: h.order })));
@@ -307,7 +307,7 @@ router.get('/orders', async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((pg - 1) * lim)
       .limit(lim)
-      .populate('user', 'fullName email adminAlias')
+      .populate('user', 'fullName email adminAlias premium')
       .lean(),
     Order.countDocuments(filter),
   ]);
@@ -315,7 +315,7 @@ router.get('/orders', async (req, res) => {
 });
 
 router.get('/orders/:id', async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias').lean();
+  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium').lean();
   if (!order) throw new HttpError(404, 'Pedido no encontrado');
   res.json(order);
 });
@@ -326,7 +326,7 @@ router.patch('/orders/:id', async (req, res) => {
   if (items) await updateItems(req.params.id, items);
   if (status) await changeStatus(req.params.id, status, req.user._id);
   if (adminNote !== undefined) await Order.updateOne({ _id: req.params.id }, { adminNote: String(adminNote) });
-  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias').lean();
+  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium').lean();
   if (!order) throw new HttpError(404, 'Pedido no encontrado');
   res.json(order);
 });
@@ -389,6 +389,7 @@ router.post('/users', async (req, res) => {
     role,
     password: await bcrypt.hash(String(password), 10),
     adminAlias: req.body.adminAlias || '',
+    premium: Boolean(req.body.premium),
     adminTags: Array.isArray(req.body.adminTags) ? req.body.adminTags : [],
     ...balances,
   });
@@ -410,6 +411,7 @@ router.patch('/users/:id', async (req, res) => {
   for (const k of ['fullName', 'email', 'role', 'active', 'adminAlias']) {
     if (body[k] !== undefined) user[k] = body[k];
   }
+  if (body.premium !== undefined) user.premium = Boolean(body.premium);
   if (body.adminTags !== undefined) {
     if (!Array.isArray(body.adminTags)) throw new HttpError(400, 'Las etiquetas deben ser una lista');
     user.adminTags = body.adminTags;

@@ -82,3 +82,15 @@ export function Stat({ label, value, sub, tone }) {
     </div>
   );
 }
+
+// Estrella dorada junto al nombre de los clientes premium
+export function PremiumStar({ user, size = 15 }) {
+  if (!user?.premium) return null;
+  return (
+    <span className="premium-star" title="Cliente premium" aria-label="Premium" role="img">
+      <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+        <path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8Z" />
+      </svg>
+    </span>
+  );
+}

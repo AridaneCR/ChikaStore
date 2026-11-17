@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema(
     balanceEurCents: { type: Number, default: 0, min: 0 },
     balanceCoins: { type: Number, default: 0, min: 0 },
     active: { type: Boolean, default: true },
+    // Cliente premium: lo marca el admin; sale una estrella junto a su nombre
+    premium: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
@@ -49,6 +51,7 @@ userSchema.methods.toPublic = function toPublic() {
     balanceEurCents: this.balanceEurCents,
     balanceCoins: this.balanceCoins,
     active: this.active,
+    premium: Boolean(this.premium),
     linked: { google: Boolean(this.googleId), discord: Boolean(this.discordId) },
     createdAt: this.createdAt,
   };

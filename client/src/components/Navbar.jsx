@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { href, navigate } from '../router';
 import { formatCoins, formatEur, initials } from '../utils/format';
+import { PremiumStar } from './ui';
 
 export function Brand({ sub = 'Cartas · Juegos · Snacks · Y más', dark = false }) {
   return (
@@ -73,7 +74,7 @@ export default function Navbar({ route }) {
             <button className="user-chip" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu">
               <span className="avatar">{initials(user.fullName)}</span>
               <span className="user-chip-text">
-                <span className="user-name">{user.fullName}</span>
+                <span className="user-name"><span className="user-name-text">{user.fullName}</span><PremiumStar user={user} size={13} /></span>
                 <span className="user-balances">
                   <span className="bal-cc"><Coin size={10} /> {formatCoins(user.balanceCoins)}</span>
                   <span className="bal-eur"><Icon name="wallet" size={12} /> {formatEur(user.balanceEurCents)}</span>

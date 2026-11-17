@@ -739,3 +739,14 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
 .event-card.compact .agotaditto-stamp img { width: 78px; }
 .agotaditto-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #6b4fa0; background: #f1ebfa; border: 1px solid #d9cbef; border-radius: 999px; padding: 4px 12px 4px 6px; }
 .agotaditto-badge img { width: 26px; height: auto; }
+
+/* Clientes premium */
+.premium-star { display: inline-flex; vertical-align: -2px; margin-left: 5px; color: #f2b01e; }
+.premium-star svg { fill: currentColor; stroke: #c98a00; stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
+.check-premium .premium-star { margin-left: 0; }
+.check-stack { display: grid; gap: 8px; align-self: end; padding-bottom: 4px; }
+.check-stack .check-inline { padding-bottom: 0; }
+.premium-tag { display: inline-block; margin-left: 8px; vertical-align: 3px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #8a5a00; background: #fff4d6; border: 1px solid #f2d27a; border-radius: 999px; padding: 2px 8px; }
+.user-chip .user-name { display: flex; align-items: center; overflow: visible; }
+.user-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.user-name .premium-star { margin-left: 4px; flex: none; }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Coin } from '../components/Icon';
-import { Stat } from '../components/ui';
+import { PremiumStar, Stat } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { formatCoins, formatDate, formatEur, initials } from '../utils/format';
 
@@ -22,7 +22,7 @@ export default function Profile() {
       <div className="card profile-head">
         <span className="avatar avatar-lg">{initials(user.fullName)}</span>
         <div>
-          <h2>{user.fullName}</h2>
+          <h2>{user.fullName}<PremiumStar user={user} size={20} />{user.premium && <span className="premium-tag">Premium</span>}</h2>
           <p className="muted">{user.email} · Cliente desde {formatDate(user.createdAt)}</p>
           {(user.linked?.google || user.linked?.discord) && (
             <p className="muted small">Vinculada con {[user.linked.google && 'Google', user.linked.discord && 'Discord'].filter(Boolean).join(' y ')}</p>

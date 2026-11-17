@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, qs } from '../../api';
 import Icon from '../../components/Icon';
-import { CodePill, Modal, Spinner, StatusBadge, toast } from '../../components/ui';
+import { CodePill, Modal, PremiumStar, Spinner, StatusBadge, toast } from '../../components/ui';
 import { formatDateTime, formatPrice, orderNo, PAID_WITH, STATUS } from '../../utils/format';
 
 const NEXT = {
@@ -71,7 +71,7 @@ export default function AdminOrders({ onChange }) {
                   <tr key={o._id}>
                     <td><strong>{orderNo(o.orderNumber)}</strong><small className="sub">{formatDateTime(o.createdAt)}</small></td>
                     <td><CodePill code={o.code} /></td>
-                    <td>{o.user?.fullName}{o.user?.adminAlias && <em className="alias"> · {o.user.adminAlias}</em>}<small className="sub">{o.user?.email}</small></td>
+                    <td>{o.user?.fullName}<PremiumStar user={o.user} />{o.user?.adminAlias && <em className="alias"> · {o.user.adminAlias}</em>}<small className="sub">{o.user?.email}</small></td>
                     <td className="num"><strong>{formatPrice(o.total, o.currency)}</strong></td>
                     <td><StatusBadge status={o.status} /></td>
                     <td>
@@ -132,7 +132,7 @@ function OrderEditor({ order, onClose, onSaved }) {
     <Modal title={`Pedido ${orderNo(order.orderNumber)}`} subtitle={formatDateTime(order.createdAt)} onClose={onClose} wide>
       <div className="meta-grid">
         <div><small>Código</small><CodePill code={order.code} /></div>
-        <div><small>Cliente</small><strong>{order.user?.fullName}</strong><small>{order.user?.email}</small></div>
+        <div><small>Cliente</small><strong>{order.user?.fullName}<PremiumStar user={order.user} /></strong><small>{order.user?.email}</small></div>
         <div><small>Estado</small><StatusBadge status={order.status} /></div>
         <div><small>Pago</small><strong>{order.paidWith ? PAID_WITH[order.paidWith] : '—'}</strong><small>{order.paidAt ? formatDateTime(order.paidAt) : ''}</small></div>
       </div>

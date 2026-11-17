@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, qs } from '../../api';
 import Icon, { Coin } from '../../components/Icon';
-import { Empty, Modal, Spinner, StatusBadge, toast } from '../../components/ui';
+import { Empty, Modal, PremiumStar, Spinner, StatusBadge, toast } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { PAID_WITH, eurosToCents, formatCoins, formatDateTime, formatEur, formatPrice, initials, orderNo } from '../../utils/format';
 
@@ -48,7 +48,7 @@ export default function AdminUsers() {
                   <button className={`user-row${selected === u.id ? ' on' : ''}`} onClick={() => setSelected(u.id)}>
                     <span className={`avatar${selected === u.id ? '' : ' avatar-light'}`}>{initials(u.fullName)}</span>
                     <span className="user-row-text">
-                      <strong>{u.fullName}{u.adminAlias && <em className="alias"> · {u.adminAlias}</em>}</strong>
+                      <strong>{u.fullName}<PremiumStar user={u} />{u.adminAlias && <em className="alias"> · {u.adminAlias}</em>}</strong>
                       <small>{u.email}</small>
                       {u.adminTags?.length > 0 && (
                         <span className="admin-tags">{u.adminTags.map((t) => <span key={t}>#{t}</span>)}</span>
@@ -90,7 +90,7 @@ function UserEditor({ id, onSaved }) {
   const load = useCallback(() => {
     api(`/admin/users/${id}`).then((d) => {
       setData(d);
-      setF({ fullName: d.user.fullName, email: d.user.email, role: d.user.role, active: d.user.active, adminAlias: d.user.adminAlias || '', tagsText: (d.user.adminTags || []).join(', ') });
+      setF({ fullName: d.user.fullName, email: d.user.email, role: d.user.role, active: d.user.active, premium: Boolean(d.user.premium), adminAlias: d.user.adminAlias || '', tagsText: (d.user.adminTags || []).join(', ') });
     }).catch((e) => toast(e.message, 'bad'));
   }, [id]);
 
@@ -160,7 +160,10 @@ function UserEditor({ id, onSaved }) {
               <option value="admin">Administrador</option>
             </select>
           </label>
-          <label className="check check-inline"><input type="checkbox" checked={f.active} onChange={set('active')} /> Cuenta activa</label>
+          <div className="check-stack">
+            <label className="check check-inline"><input type="checkbox" checked={f.active} onChange={set('active')} /> Cuenta activa</label>
+            <label className="check check-inline check-premium"><input type="checkbox" checked={f.premium} onChange={set('premium')} /> <PremiumStar user={{ premium: true }} /> Cliente premium</label>
+          </div>
         </div>
         <fieldset className="admin-only">
           <legend><Icon name="tag" size={14} /> Solo para el admin <small>· el cliente no lo ve</small></legend>
@@ -317,7 +320,7 @@ const randomPassword = () => {
 };
 
 function NewUserModal({ onClose, onCreated }) {
-  const [f, setF] = useState({ fullName: '', email: '', password: randomPassword(), role: 'user', eur: '', coins: '' });
+  const [f, setF] = useState({ fullName: '', email: '', password: randomPassword(), role: 'user', premium: false, eur: '', coins: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
@@ -328,7 +331,7 @@ function NewUserModal({ onClose, onCreated }) {
     setError('');
     setBusy(true);
     try {
-      const body = { fullName: f.fullName, email: f.email, password: f.password, role: f.role };
+      const body = { fullName: f.fullName, email: f.email, password: f.password, role: f.role, premium: f.premium };
       if (f.eur !== '') body.balanceEurCents = eurosToCents(f.eur);
       if (f.coins !== '') body.balanceCoins = Math.round(Number(String(f.coins).replace(/\./g, '')));
       const user = await api('/admin/users', { method: 'POST', body });
@@ -389,6 +392,7 @@ function NewUserModal({ onClose, onCreated }) {
             </select>
           </label>
         </div>
+        <label className="check check-premium"><input type="checkbox" checked={f.premium} onChange={(e) => setF({ ...f, premium: e.target.checked })} /> <PremiumStar user={{ premium: true }} /> Cliente premium</label>
         <div className="form-2">
           <label>Saldo inicial en €<input inputMode="decimal" value={f.eur} onChange={set('eur')} placeholder="Opcional · 0,00" /></label>
           <label>CHIKACOINS iniciales<input inputMode="numeric" value={f.coins} onChange={set('coins')} placeholder="Opcional · 0" /></label>

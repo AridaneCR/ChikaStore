@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
-import { CodePill, Modal, Spinner, StatusBadge, toast } from '../../components/ui';
+import { CodePill, Modal, PremiumStar, Spinner, StatusBadge, toast } from '../../components/ui';
 import { centsToEuros, eurosToCents, formatCoins, formatEur, formatEventDate, formatPrice, orderNo } from '../../utils/format';
 import { shrinkImage } from '../../utils/image';
 
@@ -43,7 +43,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 function printAttendees(ev, list) {
   const win = window.open('', '_blank');
   if (!win) { toast('El navegador ha bloqueado la ventana', 'bad'); return; }
-  const rows = list.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.user?.fullName)}${a.user?.adminAlias ? ` <i>(${esc(a.user.adminAlias)})</i>` : ''}</td><td>${esc(a.user?.email)}</td><td>${esc(a.order?.code || '')}</td><td>${a.order?.status === 'sin_pagar' ? 'Sin pagar' : 'Pagado'}</td><td class="box"></td></tr>`).join('');
+  const rows = list.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.user?.fullName)}${a.user?.premium ? ' ★' : ''}${a.user?.adminAlias ? ` <i>(${esc(a.user.adminAlias)})</i>` : ''}</td><td>${esc(a.user?.email)}</td><td>${esc(a.order?.code || '')}</td><td>${a.order?.status === 'sin_pagar' ? 'Sin pagar' : 'Pagado'}</td><td class="box"></td></tr>`).join('');
   win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Asistentes – ${esc(ev.name)}</title>
   <style>body{font-family:Arial,sans-serif;font-size:10pt;margin:16mm}h1{font-size:15pt;margin:0}p{color:#555;margin:4px 0 14px}
   table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}th{background:#f3f3f3;font-size:8pt;text-transform:uppercase}
@@ -69,7 +69,7 @@ function Attendees({ ev, onClose }) {
               <tbody>
                 {list.map((a) => (
                   <tr key={a.id}>
-                    <td><strong>{a.user?.fullName || '—'}</strong>{a.user?.adminAlias && <em className="alias"> · {a.user.adminAlias}</em>}<small className="sub">{a.user?.email}</small></td>
+                    <td><strong>{a.user?.fullName || '—'}<PremiumStar user={a.user} /></strong>{a.user?.adminAlias && <em className="alias"> · {a.user.adminAlias}</em>}<small className="sub">{a.user?.email}</small></td>
                     <td>{a.order ? <>{orderNo(a.order.orderNumber)} <CodePill code={a.order.code} /></> : '—'}</td>
                     <td className="muted nowrap">{new Date(a.at).toLocaleDateString('es-ES')}</td>
                     <td className="num">{a.order ? formatPrice(a.order.total, a.order.currency) : '—'}</td>

@@ -445,3 +445,13 @@ test('apodo y etiquetas internas del cliente', async () => {
   assert.equal(me.adminAlias, undefined);
   assert.equal(me.adminTags, undefined);
 });
+
+test('clientes premium', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  const u = await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Pepa', email: 'pepa@test.com', password: 'clave1234', premium: true } });
+  assert.equal(u.data.premium, true);
+  const off = await call(`/admin/users/${u.data.id}`, { method: 'PATCH', token: admin, body: { premium: false } });
+  assert.equal(off.data.premium, false);
+  const pepa = (await call('/auth/login', { method: 'POST', body: { identifier: 'pepa@test.com', password: 'clave1234' } })).data;
+  assert.equal(pepa.user.premium, false);
+});
