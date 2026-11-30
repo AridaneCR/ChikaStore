@@ -36,14 +36,14 @@ async function listProducts(req, res, base) {
 }
 
 // Catálogo normal: sin entradas (van en Eventos) ni productos exclusivos premium
-router.get('/', (req, res) => listProducts(req, res, { active: true, kind: { $ne: 'entrada' }, premiumOnly: { $ne: true } }));
+router.get('/', (req, res) => listProducts(req, res, { active: true, kind: { $nin: ['entrada', 'premium'] }, premiumOnly: { $ne: true } }));
 
-// Pestaña Premium: solo para clientes premium (y el admin, para revisarla)
+// Pestaña Premium: solo para clientes premium
 router.get('/premium', requireAuth, (req, res) => {
-  if (!req.user.premium && req.user.role !== 'admin') {
+  if (!req.user.isPremium()) {
     return res.status(403).json({ error: 'Esta sección es solo para clientes premium' });
   }
-  return listProducts(req, res, { active: true, kind: { $ne: 'entrada' }, premiumOnly: true });
+  return listProducts(req, res, { active: true, kind: { $nin: ['entrada', 'premium'] }, premiumOnly: true });
 });
 
 router.get('/categories', (req, res) => {

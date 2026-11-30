@@ -79,7 +79,7 @@ router.get('/products', async (req, res) => {
   }
   if (category) filter.category = category;
   if (active === 'true' || active === 'false') filter.active = active === 'true';
-  filter.kind = { $ne: 'entrada' }; // las entradas se gestionan en Eventos
+  filter.kind = { $nin: ['entrada', 'premium'] }; // entradas en Eventos; la suscripción premium es interna
   res.json(await Product.find(filter).sort({ name: 1 }).lean());
 });
 
@@ -266,7 +266,7 @@ router.patch('/events/:id', async (req, res) => {
 router.get('/events/:id/attendees', async (req, res) => {
   const holders = await TicketHolder.find({ event: req.params.id })
     .sort({ createdAt: 1 })
-    .populate('user', 'fullName email adminAlias premium')
+    .populate('user', 'fullName email adminAlias premium premiumUntil')
     .populate('order', 'orderNumber code status total currency')
     .lean();
   res.json(holders.map((h) => ({ id: h._id, at: h.createdAt, user: h.user, order: h.order })));
@@ -308,7 +308,7 @@ router.get('/orders', async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((pg - 1) * lim)
       .limit(lim)
-      .populate('user', 'fullName email adminAlias premium')
+      .populate('user', 'fullName email adminAlias premium premiumUntil')
       .lean(),
     Order.countDocuments(filter),
   ]);
@@ -316,7 +316,7 @@ router.get('/orders', async (req, res) => {
 });
 
 router.get('/orders/:id', async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium').lean();
+  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium premiumUntil').lean();
   if (!order) throw new HttpError(404, 'Pedido no encontrado');
   res.json(order);
 });
@@ -327,7 +327,7 @@ router.patch('/orders/:id', async (req, res) => {
   if (items) await updateItems(req.params.id, items);
   if (status) await changeStatus(req.params.id, status, req.user._id);
   if (adminNote !== undefined) await Order.updateOne({ _id: req.params.id }, { adminNote: String(adminNote) });
-  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium').lean();
+  const order = await Order.findById(req.params.id).populate('user', 'fullName email adminAlias premium premiumUntil').lean();
   if (!order) throw new HttpError(404, 'Pedido no encontrado');
   res.json(order);
 });
@@ -391,6 +391,7 @@ router.post('/users', async (req, res) => {
     password: await bcrypt.hash(String(password), 10),
     adminAlias: req.body.adminAlias || '',
     premium: Boolean(req.body.premium),
+    premiumUntil: req.body.premiumUntil ? new Date(req.body.premiumUntil) : null,
     adminTags: Array.isArray(req.body.adminTags) ? req.body.adminTags : [],
     ...balances,
   });
@@ -413,6 +414,11 @@ router.patch('/users/:id', async (req, res) => {
     if (body[k] !== undefined) user[k] = body[k];
   }
   if (body.premium !== undefined) user.premium = Boolean(body.premium);
+  if (body.premiumUntil !== undefined) {
+    const d = body.premiumUntil ? new Date(body.premiumUntil) : null;
+    if (d && Number.isNaN(d.getTime())) throw new HttpError(400, 'Fecha de fin de premium no válida');
+    user.premiumUntil = d;
+  }
   if (body.adminTags !== undefined) {
     if (!Array.isArray(body.adminTags)) throw new HttpError(400, 'Las etiquetas deben ser una lista');
     user.adminTags = body.adminTags;

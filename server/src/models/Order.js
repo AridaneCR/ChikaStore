@@ -29,6 +29,8 @@ const orderSchema = new mongoose.Schema(
     paidAt: { type: Date, default: null },
     coinsEarned: { type: Number, default: 0 },
     adminNote: { type: String, default: '', maxlength: 500 },
+    // Si es una suscripción premium ya activada: cómo estaba el cliente antes (para deshacerlo)
+    premiumGrant: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   { timestamps: true }
 );

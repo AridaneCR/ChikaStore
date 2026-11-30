@@ -32,8 +32,10 @@ const userSchema = new mongoose.Schema(
     balanceEurCents: { type: Number, default: 0, min: 0 },
     balanceCoins: { type: Number, default: 0, min: 0 },
     active: { type: Boolean, default: true },
-    // Cliente premium: lo marca el admin; sale una estrella junto a su nombre
+    // Cliente premium (estrella junto al nombre). Lo marca el admin o se compra (1 mes).
+    // premiumUntil = fecha en la que caduca; null = sin caducidad (puesto a mano por el admin)
     premium: { type: Boolean, default: false },
+    premiumUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -41,6 +43,11 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } });
 userSchema.index({ discordId: 1 }, { unique: true, partialFilterExpression: { discordId: { $type: 'string' } } });
 userSchema.index({ resetTokenHash: 1 }, { sparse: true });
+
+// ¿Es premium ahora mismo? (marcado y sin caducar)
+userSchema.methods.isPremium = function isPremium() {
+  return Boolean(this.premium) && (!this.premiumUntil || this.premiumUntil > new Date());
+};
 
 userSchema.methods.toPublic = function toPublic() {
   return {
@@ -51,7 +58,8 @@ userSchema.methods.toPublic = function toPublic() {
     balanceEurCents: this.balanceEurCents,
     balanceCoins: this.balanceCoins,
     active: this.active,
-    premium: Boolean(this.premium),
+    premium: this.isPremium(),
+    premiumUntil: this.premium ? this.premiumUntil || null : null,
     linked: { google: Boolean(this.googleId), discord: Boolean(this.discordId) },
     createdAt: this.createdAt,
   };
@@ -59,7 +67,13 @@ userSchema.methods.toPublic = function toPublic() {
 
 // Lo mismo que toPublic más los datos internos que solo ve el admin
 userSchema.methods.toAdmin = function toAdmin() {
-  return { ...this.toPublic(), adminAlias: this.adminAlias || '', adminTags: this.adminTags || [] };
+  return {
+    ...this.toPublic(),
+    premiumFlag: Boolean(this.premium), // casilla del admin (aunque haya caducado)
+    premiumUntil: this.premiumUntil || null,
+    adminAlias: this.adminAlias || '',
+    adminTags: this.adminTags || [],
+  };
 };
 
 module.exports = mongoose.model('User', userSchema);

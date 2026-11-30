@@ -86,6 +86,7 @@ export function Stat({ label, value, sub, tone }) {
 // Estrella dorada junto al nombre de los clientes premium
 export function PremiumStar({ user, size = 15 }) {
   if (!user?.premium) return null;
+  if (user.premiumUntil && new Date(user.premiumUntil) <= new Date()) return null; // caducado
   return (
     <span className="premium-star" title="Cliente premium" aria-label="Premium" role="img">
       <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">

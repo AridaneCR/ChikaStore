@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Counter = require('../models/Counter');
 const Movement = require('../models/Movement');
 const TicketHolder = require('../models/TicketHolder');
+const premium = require('./premium');
 const { generateOrderCode } = require('./orderCode');
 const { coinsEarnedForCents, HttpError } = require('../utils/money');
 
@@ -61,7 +62,7 @@ async function debitCoinsUpTo(userId, amount) {
 
 /* ---------------------------- creación ---------------------------- */
 
-async function buildLines(rawItems, currency, { premium = false } = {}) {
+async function buildLines(rawItems, currency, { premium: isPremium = false, subscription = false } = {}) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, 'El carrito está vacío');
   }
@@ -87,7 +88,10 @@ async function buildLines(rawItems, currency, { premium = false } = {}) {
     if (currency === 'COINS' && product.coinsEnabled === false) {
       throw new HttpError(400, `"${product.name}" no se puede pagar con CHIKACOINS. Quítalo del carrito o paga en euros.`);
     }
-    if (product.premiumOnly && !premium) {
+    if (product.kind === 'premium' && !subscription) {
+      throw new HttpError(400, 'La suscripción premium se compra desde la Zona Premium');
+    }
+    if (product.premiumOnly && !isPremium) {
       throw new HttpError(403, `"${product.name}" es exclusivo para clientes premium`);
     }
     if (product.kind === 'entrada') {
@@ -122,10 +126,10 @@ async function insertOrderWithUniqueIds(data) {
  * - EUR:   si el saldo en € cubre el total se cobra y queda PAGADO (+ chikacoins de recompensa);
  *          si no, queda SIN PAGAR y se paga en la tienda física.
  */
-async function createOrder(userId, rawItems, currency, { premium = false } = {}) {
+async function createOrder(userId, rawItems, currency, { premium: isPremium = false, subscription = false } = {}) {
   if (!['EUR', 'COINS'].includes(currency)) throw new HttpError(400, 'Moneda no válida');
 
-  const lines = await buildLines(rawItems, currency, { premium });
+  const lines = await buildLines(rawItems, currency, { premium: isPremium, subscription });
   const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 
   const tickets = await claimTickets(userId, lines);
@@ -184,6 +188,7 @@ async function createOrder(userId, rawItems, currency, { premium = false } = {})
     }
     if (movements.length) await Movement.insertMany(movements);
     if (tickets.length) await TicketHolder.updateMany({ _id: { $in: tickets } }, { order: order._id });
+    if (status === 'pagado') await premium.onPaid(order);
 
     return order;
   } catch (err) {
@@ -271,9 +276,13 @@ async function changeStatus(orderId, newStatus, adminId) {
     }
   }
 
+  const wasPaid = order.status === 'pagado' || order.status === 'entregado';
   order.status = newStatus;
   await order.save();
   if (movements.length) await Movement.insertMany(movements);
+  // Suscripción premium: se activa al pagarla y se quita si se cancela o se desmarca el pago
+  if (newStatus === 'pagado' && !wasPaid) await premium.onPaid(order);
+  if (wasPaid && (newStatus === 'cancelado' || newStatus === 'sin_pagar')) await premium.onUnpaid(order);
   return order;
 }
 

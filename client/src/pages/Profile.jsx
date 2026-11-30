@@ -23,6 +23,10 @@ export default function Profile() {
         <span className="avatar avatar-lg">{initials(user.fullName)}</span>
         <div>
           <h2>{user.fullName}<PremiumStar user={user} size={20} />{user.premium && <span className="premium-tag">Premium</span>}</h2>
+          {user.premium && user.premiumUntil && (
+            <p className="premium-until-line">Premium hasta el <strong>{new Date(user.premiumUntil).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong> · <a href="#/premium">Renovar</a></p>
+          )}
+          {!user.premium && <p className="premium-until-line"><a href="#/premium">★ Hazte premium</a></p>}
           <p className="muted">{user.email} · Cliente desde {formatDate(user.createdAt)}</p>
           {(user.linked?.google || user.linked?.discord) && (
             <p className="muted small">Vinculada con {[user.linked.google && 'Google', user.linked.discord && 'Discord'].filter(Boolean).join(' y ')}</p>

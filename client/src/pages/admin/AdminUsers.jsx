@@ -90,7 +90,7 @@ function UserEditor({ id, onSaved }) {
   const load = useCallback(() => {
     api(`/admin/users/${id}`).then((d) => {
       setData(d);
-      setF({ fullName: d.user.fullName, email: d.user.email, role: d.user.role, active: d.user.active, premium: Boolean(d.user.premium), adminAlias: d.user.adminAlias || '', tagsText: (d.user.adminTags || []).join(', ') });
+      setF({ fullName: d.user.fullName, email: d.user.email, role: d.user.role, active: d.user.active, premium: Boolean(d.user.premiumFlag ?? d.user.premium), premiumUntil: d.user.premiumUntil ? String(d.user.premiumUntil).slice(0, 10) : '', adminAlias: d.user.adminAlias || '', tagsText: (d.user.adminTags || []).join(', ') });
     }).catch((e) => toast(e.message, 'bad'));
   }, [id]);
 
@@ -111,9 +111,14 @@ function UserEditor({ id, onSaved }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const { tagsText, ...rest } = f;
+      const { tagsText, premiumUntil, ...rest } = f;
       const adminTags = tagsText.split(/[,#]+/).map((t) => t.trim()).filter(Boolean);
-      await api(`/admin/users/${id}`, { method: 'PATCH', body: { ...rest, adminTags } });
+      // Fecha de fin: hasta el final de ese día (hora local); vacía = sin caducidad
+      const original = data.user.premiumUntil ? String(data.user.premiumUntil).slice(0, 10) : '';
+      const body = { ...rest, adminTags };
+      // Solo se envía si se ha cambiado (así no se mueve la hora exacta de una compra)
+      if (premiumUntil !== original) body.premiumUntil = premiumUntil ? new Date(`${premiumUntil}T23:59:59`).toISOString() : null;
+      await api(`/admin/users/${id}`, { method: 'PATCH', body });
       await after('Usuario actualizado');
     } catch (err) { toast(err.message, 'bad'); } finally { setBusy(false); }
   };
@@ -165,6 +170,14 @@ function UserEditor({ id, onSaved }) {
             <label className="check check-inline check-premium"><input type="checkbox" checked={f.premium} onChange={set('premium')} /> <PremiumStar user={{ premium: true }} /> Cliente premium</label>
           </div>
         </div>
+        {f.premium && (
+          <div className="form-2 premium-until">
+            <label>Premium hasta
+              <input type="date" value={f.premiumUntil} onChange={set('premiumUntil')} />
+              <small className="muted">{!f.premiumUntil ? 'Vacío = sin caducidad.' : new Date(`${f.premiumUntil}T23:59:59`) < new Date() ? 'Caducado: ya no es premium.' : 'Se renueva 1 mes cada vez que compra premium.'}</small>
+            </label>
+          </div>
+        )}
         <fieldset className="admin-only">
           <legend><Icon name="tag" size={14} /> Solo para el admin <small>· el cliente no lo ve</small></legend>
           <div className="form-2">

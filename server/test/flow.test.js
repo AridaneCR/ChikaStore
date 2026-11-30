@@ -474,9 +474,50 @@ test('productos exclusivos premium', async () => {
 
   assert.equal((await call('/products/premium', { token: normal })).status, 403);
   assert.equal((await call('/products/premium', { token: vip })).data.total, 1);
-  assert.equal((await call('/products/premium', { token: admin })).status, 200);
+  assert.equal((await call('/products/premium', { token: admin })).status, 403); // solo premium, también para el admin
 
   const items = [{ productId: p.data._id, quantity: 1 }];
   assert.equal((await call('/orders', { method: 'POST', token: normal, body: { currency: 'EUR', items } })).status, 403);
   assert.equal((await call('/orders', { method: 'POST', token: vip, body: { currency: 'EUR', items } })).status, 201);
+});
+
+test('comprar premium: 15 € y 1 mes', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  // Con saldo: se paga y se activa al momento
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Rica', email: 'rica@test.com', password: 'clave1234', balanceEurCents: 2000 } });
+  const rica = (await call('/auth/login', { method: 'POST', body: { identifier: 'rica@test.com', password: 'clave1234' } })).data.token;
+  assert.equal((await call('/premium', { token: rica })).data.priceEurCents, 1500);
+  const buy = await call('/premium/buy', { method: 'POST', token: rica });
+  assert.equal(buy.status, 201);
+  assert.equal(buy.data.order.status, 'pagado');
+  assert.equal(buy.data.user.premium, true);
+  assert.equal(buy.data.user.balanceEurCents, 500);
+  const days = (new Date(buy.data.user.premiumUntil) - Date.now()) / 864e5;
+  assert.ok(days > 27 && days < 32);
+  assert.equal((await call('/products/premium', { token: rica })).status, 200);
+  // La suscripción no se puede comprar desde el carrito
+  assert.equal((await call('/orders', { method: 'POST', token: rica, body: { currency: 'EUR', items: [{ productId: buy.data.order.items[0].product, quantity: 1 }] } })).status, 400);
+  // Cancelar el pedido quita el premium
+  await call(`/admin/orders/${buy.data.order._id}`, { method: 'PATCH', token: admin, body: { status: 'cancelado' } });
+  assert.equal((await call('/auth/me', { token: rica })).data.user.premium, false);
+
+  // Sin saldo: pedido pendiente; al pagarlo en tienda se activa
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Pobre', email: 'pobre@test.com', password: 'clave1234' } });
+  const pobre = (await call('/auth/login', { method: 'POST', body: { identifier: 'pobre@test.com', password: 'clave1234' } })).data.token;
+  const p1 = await call('/premium/buy', { method: 'POST', token: pobre });
+  assert.equal(p1.data.order.status, 'sin_pagar');
+  assert.equal(p1.data.user.premium, false);
+  assert.equal((await call('/premium/buy', { method: 'POST', token: pobre })).status, 409);
+  assert.ok((await call('/premium', { token: pobre })).data.pendingOrder);
+  await call(`/admin/orders/${p1.data.order._id}`, { method: 'PATCH', token: admin, body: { status: 'pagado' } });
+  const me = (await call('/auth/me', { token: pobre })).data.user;
+  assert.equal(me.premium, true);
+  assert.ok(me.premiumUntil);
+
+  // Caducado: deja de ser premium
+  const u = await User.findOne({ email: 'pobre@test.com' });
+  u.premiumUntil = new Date(Date.now() - 1000);
+  await u.save();
+  assert.equal((await call('/auth/me', { token: pobre })).data.user.premium, false);
+  assert.equal((await call('/products/premium', { token: pobre })).status, 403);
 });

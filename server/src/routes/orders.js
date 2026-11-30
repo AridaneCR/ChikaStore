@@ -11,10 +11,10 @@ router.use(requireAuth);
 // Crear pedido: { items: [{ productId, quantity }], currency: 'EUR' | 'COINS' }
 router.post('/', async (req, res) => {
   // Pagar con CHIKACOINS es solo para clientes premium
-  if (req.body?.currency === 'COINS' && !req.user.premium) {
+  if (req.body?.currency === 'COINS' && !req.user.isPremium()) {
     throw new HttpError(403, 'Pagar con CHIKACOINS es solo para clientes premium. Paga en euros o pregunta en la tienda.');
   }
-  const order = await createOrder(req.user._id, req.body?.items, req.body?.currency, { premium: Boolean(req.user.premium) });
+  const order = await createOrder(req.user._id, req.body?.items, req.body?.currency, { premium: req.user.isPremium() });
   res.status(201).json(order);
 });
 

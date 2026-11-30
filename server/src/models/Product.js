@@ -45,7 +45,7 @@ const productSchema = new mongoose.Schema(
     stock: { type: Number, default: null, min: 0 },
     // 'entrada' = entrada para un evento: no sale en el catálogo, sino en Eventos, y solo se
     // puede comprar una por persona
-    kind: { type: String, enum: ['producto', 'entrada'], default: 'producto' },
+    kind: { type: String, enum: ['producto', 'entrada', 'premium'], default: 'producto' },
     event: {
       type: new mongoose.Schema(
         {
