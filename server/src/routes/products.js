@@ -1,15 +1,16 @@
 const express = require('express');
 const Product = require('../models/Product');
 const { barcodeVariants } = require('../utils/barcode');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Catálogo público (solo productos activos)
 // ?q=texto &category=Sobres &tag=nuevo|destacado|oferta &sort=... &page &limit
-router.get('/', async (req, res) => {
+async function listProducts(req, res, base) {
   const { q, category, tag, page = 1, limit = 24, sort = 'name' } = req.query;
-  const filter = { active: true, kind: { $ne: 'entrada' } }; // las entradas van en Eventos
+  const filter = { ...base };
   if (category) filter.category = category;
   if (tag) filter.tags = tag;
   if (q) {
@@ -32,6 +33,17 @@ router.get('/', async (req, res) => {
     Product.countDocuments(filter),
   ]);
   res.json({ items, total, page: pg, pages: Math.ceil(total / lim) || 1 });
+}
+
+// Catálogo normal: sin entradas (van en Eventos) ni productos exclusivos premium
+router.get('/', (req, res) => listProducts(req, res, { active: true, kind: { $ne: 'entrada' }, premiumOnly: { $ne: true } }));
+
+// Pestaña Premium: solo para clientes premium (y el admin, para revisarla)
+router.get('/premium', requireAuth, (req, res) => {
+  if (!req.user.premium && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Esta sección es solo para clientes premium' });
+  }
+  return listProducts(req, res, { active: true, kind: { $ne: 'entrada' }, premiumOnly: true });
 });
 
 router.get('/categories', (req, res) => {

@@ -459,3 +459,24 @@ test('clientes premium', async () => {
   const pepa = (await call('/auth/login', { method: 'POST', body: { identifier: 'pepa@test.com', password: 'clave1234' } })).data;
   assert.equal(pepa.user.premium, false);
 });
+
+test('productos exclusivos premium', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  const p = await call('/admin/products', { method: 'POST', token: admin, body: { name: 'Playmat exclusivo', priceEurCents: 2000, premiumOnly: true } });
+  assert.equal(p.data.premiumOnly, true);
+  // No sale en el catálogo normal
+  assert.equal((await call('/products?q=Playmat')).data.total, 0);
+
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Normal', email: 'normal@test.com', password: 'clave1234' } });
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Vip', email: 'vip@test.com', password: 'clave1234', premium: true } });
+  const normal = (await call('/auth/login', { method: 'POST', body: { identifier: 'normal@test.com', password: 'clave1234' } })).data.token;
+  const vip = (await call('/auth/login', { method: 'POST', body: { identifier: 'vip@test.com', password: 'clave1234' } })).data.token;
+
+  assert.equal((await call('/products/premium', { token: normal })).status, 403);
+  assert.equal((await call('/products/premium', { token: vip })).data.total, 1);
+  assert.equal((await call('/products/premium', { token: admin })).status, 200);
+
+  const items = [{ productId: p.data._id, quantity: 1 }];
+  assert.equal((await call('/orders', { method: 'POST', token: normal, body: { currency: 'EUR', items } })).status, 403);
+  assert.equal((await call('/orders', { method: 'POST', token: vip, body: { currency: 'EUR', items } })).status, 201);
+});

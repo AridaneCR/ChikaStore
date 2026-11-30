@@ -71,6 +71,7 @@ export function EventCard({ ev, onChanged, compact = false }) {
           )}
         </ul>
         {ev.description && <p className="event-desc">{ev.description}</p>}
+        {!ev.owned && !isPast && <p className="event-norefund">Entrada no reembolsable.</p>}
         {!compact && ev.event?.details && (
           <>
             <button type="button" className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Ocultar detalles' : 'Ver detalles'}</button>

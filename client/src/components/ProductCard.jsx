@@ -23,6 +23,7 @@ export default function ProductCard({ product: initial, onAdd, preview = false }
       <div className="product-media">
         <CardArt product={product} />
         <div className="product-flags">
+          {product.premiumOnly && <span className="flag flag-premium">★ Premium</span>}
           {tags.includes('nuevo') && <span className="flag flag-new">Nuevo</span>}
           {tags.includes('oferta') && <span className="flag flag-sale">Oferta</span>}
           {soldOut && <span className="flag flag-out">Agotado</span>}

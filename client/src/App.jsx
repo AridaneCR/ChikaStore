@@ -9,6 +9,7 @@ import { ForgotPassword, ResetPassword, SocialCallback } from './pages/AuthPages
 import Login from './pages/Login';
 import Events from './pages/Events';
 import Orders from './pages/Orders';
+import PremiumZone from './pages/PremiumZone';
 import Profile from './pages/Profile';
 import Scan from './pages/Scan';
 import Shop, { AboutCoins, Catalog, Categories, Favorites } from './pages/Shop';
@@ -25,6 +26,7 @@ const ROUTES = {
   '/pedidos': Orders,
   '/perfil': Profile,
   '/eventos': Events,
+  '/premium': PremiumZone,
 };
 
 // Pantallas de acceso que funcionan con o sin sesión (enlaces de correo, vuelta de Discord)

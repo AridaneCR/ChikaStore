@@ -5,12 +5,12 @@ import Barcode from '../../components/Barcode';
 import ProductCard from '../../components/ProductCard';
 import Scanner from '../../components/Scanner';
 import ImportProducts, { exportProducts } from './ImportProducts';
-import { Modal, Spinner, toast } from '../../components/ui';
+import { Modal, PremiumStar, Spinner, toast } from '../../components/ui';
 import { barcodeSvg, isValidBarcode } from '../../utils/barcode';
 import { CATEGORIES, centsToEuros, eurosToCents, formatCoins, formatEur, TAGS } from '../../utils/format';
 import { shrinkImage } from '../../utils/image';
 
-const EMPTY = { name: '', description: '', category: 'Sobres', tags: [], imageUrl: '', barcode: '', extraBarcodes: [], priceEur: '', coinsEnabled: true, priceCoins: '', stock: '', active: true };
+const EMPTY = { name: '', description: '', category: 'Sobres', tags: [], imageUrl: '', barcode: '', extraBarcodes: [], priceEur: '', coinsEnabled: true, priceCoins: '', stock: '', active: true, premiumOnly: false };
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -57,6 +57,7 @@ const toForm = (p) => ({
   coinsEnabled: p.coinsEnabled !== false,
   priceCoins: p.coinsEnabled === false && !p.priceCoins ? '' : String(p.priceCoins ?? ''),
   stock: p.stock ?? '',
+  premiumOnly: Boolean(p.premiumOnly),
 });
 
 export default function AdminProducts({ query = {} }) {
@@ -189,6 +190,7 @@ export default function AdminProducts({ query = {} }) {
       priceCoins: Number(String(f.priceCoins).replace(/\./g, '')) || 0,
       stock: f.stock === '' ? null : Number(f.stock),
       active: f.active,
+      premiumOnly: f.premiumOnly,
     };
     try {
       if (editing) await api(`/admin/products/${editing._id}`, { method: 'PATCH', body });
@@ -292,6 +294,7 @@ export default function AdminProducts({ query = {} }) {
               <label key={k} className="check"><input type="checkbox" checked={f.tags.includes(k)} onChange={() => toggleTag(k)} /> {v}</label>
             ))}
             <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Visible en la tienda</label>
+            <label className="check check-premium"><input type="checkbox" checked={f.premiumOnly} onChange={set('premiumOnly')} /> <PremiumStar user={{ premium: true }} size={14} /> Solo premium</label>
           </fieldset>
 
           <label className={`dropzone${uploading ? ' busy' : ''}`}>
@@ -344,7 +347,7 @@ export default function AdminProducts({ query = {} }) {
               <tbody>
                 {list.map((p) => (
                   <tr key={p._id} className={p.active ? '' : 'row-off'}>
-                    <td><strong>{p.name}</strong>{!p.active && <span className="badge badge-muted"> Oculto</span>}</td>
+                    <td><strong>{p.name}</strong>{p.premiumOnly && <span className="badge badge-premium"> ★ Premium</span>}{!p.active && <span className="badge badge-muted"> Oculto</span>}</td>
                     <td className="muted">{p.category}</td>
                     <td className="mono muted">
                       {p.barcode || (p.extraBarcodes?.length ? '' : '—')}

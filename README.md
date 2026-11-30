@@ -26,6 +26,8 @@ Tienda online de cartas, juegos y snacks con toques de rol (d20, cartas). Los cl
 | Importar / exportar | En **Productos → Importar Excel** se sube un `.xlsx` o `.csv` (plantilla en `client/public/plantilla-productos.xlsx`). Primero se ve una vista previa fila a fila; luego crea o actualiza (por código de barras o por nombre). **Exportar Excel** descarga todos los productos con las mismas columnas para editarlos y volver a importarlos. |
 | Eventos | Panel → **Eventos**: fecha, lugar, cartel, precio (€ y/o CC) y plazas. En la tienda salen en **Eventos** y en la portada. Cada cliente solo puede comprar **una entrada por evento**; si se cancela el pedido, puede volver a comprarla. Lista de asistentes imprimible. |
 | Premium | En **Usuarios**, la casilla **Cliente premium** pone una estrella dorada junto a su nombre (en el panel, en los pedidos y en su propio perfil). |
+| Zona Premium | Pestaña **★ Premium** solo para clientes premium (y el admin). Los productos marcados como **Solo premium** salen ahí y no en el catálogo normal; solo los premium pueden comprarlos. |
+| Entradas sin devolución | Al pagar un carrito con entradas, el cliente tiene que aceptar que **no son reembolsables** si no asiste. |
 | Apodo y etiquetas | En **Usuarios**, el admin puede poner un apodo y etiquetas a cada cliente (el cliente no los ve). Sirven para buscarlo en Usuarios y en Pedidos. |
 | Edición rápida | Con sesión de admin, cada producto y evento de la tienda tiene un lápiz para editarlo sin ir al panel. |
 | Cancelar | Devuelve el stock. Si el pedido estaba pagado, devuelve el importe al saldo del cliente y le quita las CHIKACOINS que ganó. |

@@ -61,7 +61,7 @@ async function debitCoinsUpTo(userId, amount) {
 
 /* ---------------------------- creación ---------------------------- */
 
-async function buildLines(rawItems, currency) {
+async function buildLines(rawItems, currency, { premium = false } = {}) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, 'El carrito está vacío');
   }
@@ -86,6 +86,9 @@ async function buildLines(rawItems, currency) {
     if (quantity > MAX_QTY_PER_ITEM) throw new HttpError(400, `Máximo ${MAX_QTY_PER_ITEM} unidades por producto`);
     if (currency === 'COINS' && product.coinsEnabled === false) {
       throw new HttpError(400, `"${product.name}" no se puede pagar con CHIKACOINS. Quítalo del carrito o paga en euros.`);
+    }
+    if (product.premiumOnly && !premium) {
+      throw new HttpError(403, `"${product.name}" es exclusivo para clientes premium`);
     }
     if (product.kind === 'entrada') {
       if (quantity > 1) throw new HttpError(400, `Solo se puede comprar una entrada por persona para "${product.name}"`);
@@ -119,10 +122,10 @@ async function insertOrderWithUniqueIds(data) {
  * - EUR:   si el saldo en € cubre el total se cobra y queda PAGADO (+ chikacoins de recompensa);
  *          si no, queda SIN PAGAR y se paga en la tienda física.
  */
-async function createOrder(userId, rawItems, currency) {
+async function createOrder(userId, rawItems, currency, { premium = false } = {}) {
   if (!['EUR', 'COINS'].includes(currency)) throw new HttpError(400, 'Moneda no válida');
 
-  const lines = await buildLines(rawItems, currency);
+  const lines = await buildLines(rawItems, currency, { premium });
   const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 
   const tickets = await claimTickets(userId, lines);

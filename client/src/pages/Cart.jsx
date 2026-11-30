@@ -23,6 +23,9 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
+  // Aviso de entradas no reembolsables antes de pagar
+  const [confirmTickets, setConfirmTickets] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   if (!lines.length && !done) {
     return (
@@ -40,7 +43,18 @@ export default function Cart() {
   const willBePaid = enough; // COINS sin saldo no deja comprar; EUR sin saldo queda pendiente
   const fmt = (v) => formatPrice(v, currency);
 
+  const tickets = lines.filter((l) => l.product.kind === 'entrada');
+  const startCheckout = () => {
+    if (tickets.length) {
+      setAccepted(false);
+      setConfirmTickets(true);
+    } else {
+      checkout();
+    }
+  };
+
   const checkout = async () => {
+    setConfirmTickets(false);
     setBusy(true);
     setError('');
     try {
@@ -122,11 +136,32 @@ export default function Cart() {
 
           {error && <div className="alert">{error}</div>}
 
-          <button className="btn btn-primary btn-lg btn-block" disabled={busy || (coins && !enough)} onClick={checkout}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy || (coins && !enough)} onClick={startCheckout}>
             {busy ? 'Procesando…' : coins ? 'Pagar con CHIKACOINS' : enough ? 'Pagar con saldo en €' : 'Reservar y pagar en tienda'}
           </button>
         </aside>
       </div>
+
+      {confirmTickets && (
+        <Modal title="Antes de comprar tu entrada" onClose={() => setConfirmTickets(false)}>
+          <div className="form ticket-confirm">
+            <ul className="ticket-confirm-list">
+              {tickets.map(({ product }) => (
+                <li key={product._id}><Icon name="ticket" size={16} className="red" /> <strong>{product.name}</strong>{product.event?.startsAt && <span className="muted"> · {formatEventDate(product.event.startsAt)}</span>}</li>
+              ))}
+            </ul>
+            <div className="notice notice-warn">
+              <Icon name="ticket" size={18} />
+              <span>Las entradas <strong>no son reembolsables</strong>. Si no puedes asistir al evento, <strong>no se devuelve el dinero</strong> ni las CHIKACOINS.</span>
+            </div>
+            <label className="check"><input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} /> Lo entiendo y acepto que la entrada no tiene devolución</label>
+            <div className="form-actions">
+              <button type="button" className="btn btn-light" onClick={() => setConfirmTickets(false)}>Volver</button>
+              <button type="button" className="btn btn-primary" disabled={!accepted || busy} onClick={checkout}>Confirmar compra</button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {done && (
         <Modal title="¡Pedido realizado!" onClose={() => navigate('/pedidos')}>

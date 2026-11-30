@@ -579,7 +579,7 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
   .header-inner { gap: 16px; }
   .header-inner > .brand .brand-sub { display: none; }
   .header-inner > .brand .brand-name { font-size: 1.3rem; }
-  .header-inner .search-box { min-width: 150px; }
+  .header-inner .search-box { min-width: 44px; }
 }
 @media (max-width: 980px) {
   .header-inner { flex-wrap: wrap; gap: 10px 16px; }
@@ -750,3 +750,40 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
 .user-chip .user-name { display: flex; align-items: center; overflow: visible; }
 .user-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
 .user-name .premium-star { margin-left: 4px; flex: none; }
+
+/* Productos exclusivos premium */
+.flag-premium { background: linear-gradient(135deg, #f6c343, #d99400); color: #3d2600; }
+.badge-premium { background: #fff4d6; color: #8a5a00; border: 1px solid #f2d27a; margin-left: 6px; }
+.check-row { display: flex; gap: 18px; flex-wrap: wrap; }
+
+.main-nav .nav-premium { color: #b07800; }
+.main-nav .nav-premium.active, .main-nav .nav-premium:hover { border-bottom-color: #d99400; }
+.premium-hero { display: flex; align-items: center; gap: 16px; margin: 6px 0 20px; padding: 22px 26px; border-radius: 18px; color: #3d2600; background: linear-gradient(120deg, #fff3cc, #f6c343 55%, #e8a92a); box-shadow: 0 10px 30px rgba(217, 148, 0, 0.2); }
+.premium-hero h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.premium-hero p { margin-top: 4px; font-weight: 600; }
+.premium-hero .premium-star { margin: 0; color: #fff3cc; }
+.premium-hero .premium-star svg { stroke: #8a5a00; stroke-width: 1.6; }
+.premium-locked { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 34px 20px; max-width: 560px; margin: 0 auto; color: #b07800; box-shadow: none; }
+.premium-locked h2 { color: var(--ink); }
+
+.ticket-confirm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ticket-confirm-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ticket-confirm .notice { align-items: flex-start; line-height: 1.45; }
+.event-norefund { font-size: 0.76rem; color: var(--muted); font-style: italic; }
+
+/* Cabecera: con la pestaña Premium hay un enlace más; el buscador cede espacio */
+.header-inner .search-box { min-width: 56px; }
+.header-inner .search-box input { box-sizing: border-box; }
+.header-inner .search-box input { min-width: 0; width: 100%; }
+@media (max-width: 1440px) and (min-width: 981px) {
+  .main-nav { gap: 14px; }
+  .header-inner { gap: 16px; }
+}
+@media (max-width: 1366px) { .user-name-text { max-width: 92px; } }
+@media (max-width: 1080px) and (min-width: 981px) {
+  .main-nav { gap: 11px; }
+  .main-nav a { font-size: 0.9rem; }
+  .header-inner { gap: 12px; }
+}
+@media (max-width: 1366px) { .header-inner > .brand .brand-sub { display: none; } }
+@media (max-width: 1060px) and (min-width: 981px) { .nav-scan { display: none !important; } }

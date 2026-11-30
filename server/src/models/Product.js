@@ -59,6 +59,8 @@ const productSchema = new mongoose.Schema(
       default: undefined,
     },
     active: { type: Boolean, default: true },
+    // Exclusivo para clientes premium: sale solo en la pestaña Premium y solo ellos pueden comprarlo
+    premiumOnly: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

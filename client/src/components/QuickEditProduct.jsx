@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import Icon from './Icon';
-import { Modal, toast } from './ui';
+import { Modal, PremiumStar, toast } from './ui';
 import { CATEGORIES, centsToEuros, eurosToCents, TAGS } from '../utils/format';
 import { shrinkImage } from '../utils/image';
 
@@ -20,6 +20,7 @@ export default function QuickEditProduct({ product, onClose, onSaved }) {
     priceCoins: product.coinsEnabled === false && !product.priceCoins ? '' : String(product.priceCoins ?? ''),
     stock: product.stock ?? '',
     active: product.active !== false,
+    premiumOnly: Boolean(product.premiumOnly),
   });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -61,7 +62,7 @@ export default function QuickEditProduct({ product, onClose, onSaved }) {
       priceCoins: Number(String(f.priceCoins).replace(/\./g, '')) || 0,
       stock: f.stock === '' ? null : Number(f.stock),
       active: f.active,
-      ...(isTicket ? {} : { category: f.category, tags: f.tags }),
+      ...(isTicket ? {} : { category: f.category, tags: f.tags, premiumOnly: f.premiumOnly }),
     };
     try {
       const path = isTicket ? `/admin/events/${product._id}` : `/admin/products/${product._id}`;
@@ -119,7 +120,10 @@ export default function QuickEditProduct({ product, onClose, onSaved }) {
           </div>
         )}
 
-        <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Visible en la tienda</label>
+        <div className="check-row">
+          <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Visible en la tienda</label>
+          {!isTicket && <label className="check check-premium"><input type="checkbox" checked={f.premiumOnly} onChange={set('premiumOnly')} /> <PremiumStar user={{ premium: true }} size={14} /> Solo premium</label>}
+        </div>
 
         <div className="form-actions spread">
           <a href={fullEditHref} className="link-btn">Edición completa{isTicket ? '' : ' (códigos de barras…)'}</a>

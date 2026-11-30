@@ -34,6 +34,7 @@ function productPayload(body) {
     if (body[k] !== undefined) data[k] = body[k];
   }
   if (body.coinsEnabled !== undefined) data.coinsEnabled = Boolean(body.coinsEnabled);
+  if (body.premiumOnly !== undefined) data.premiumOnly = Boolean(body.premiumOnly);
   // Código de barras: '' o null lo quita
   if (body.barcode !== undefined) data.barcode = body.barcode === '' || body.barcode === null ? undefined : body.barcode;
   // Códigos adicionales (otros sabores/variantes que se venden como este producto)
