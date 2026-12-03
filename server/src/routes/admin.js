@@ -345,6 +345,10 @@ router.get('/users', async (req, res) => {
       { adminAlias: { $regex: t, $options: 'i' } },
       { adminTags: { $regex: t, $options: 'i' } },
     ];
+    // Etiqueta automática «premium»: «premium», «#premium», «premiun»… → premium activos
+    if (/^#?premi/i.test(String(q).trim())) {
+      filter.$or.push({ premium: true, $or: [{ premiumUntil: null }, { premiumUntil: { $gt: new Date() } }] });
+    }
   }
   const users = await User.find(filter).sort({ fullName: 1 }).limit(500);
   res.json(users.map((u) => u.toAdmin()));

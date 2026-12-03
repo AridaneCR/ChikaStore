@@ -39,7 +39,7 @@ export default function AdminUsers() {
         <aside className="card user-list">
           <label className="search-box small">
             <Icon name="search" size={16} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, apodo, etiqueta o correo" aria-label="Buscar usuario" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, apodo, etiqueta (#premium) o correo" aria-label="Buscar usuario" />
           </label>
           {!list ? <Spinner /> : list.length === 0 ? <p className="muted pad">Sin resultados.</p> : (
             <ul>
@@ -50,8 +50,11 @@ export default function AdminUsers() {
                     <span className="user-row-text">
                       <strong>{u.fullName}<PremiumStar user={u} />{u.adminAlias && <em className="alias"> · {u.adminAlias}</em>}</strong>
                       <small>{u.email}</small>
-                      {u.adminTags?.length > 0 && (
-                        <span className="admin-tags">{u.adminTags.map((t) => <span key={t}>#{t}</span>)}</span>
+                      {(u.premium || u.adminTags?.length > 0) && (
+                        <span className="admin-tags">
+                          {u.premium && <span className="tag-premium" title="Automática mientras sea premium">#premium</span>}
+                          {u.adminTags?.map((t) => <span key={t}>#{t}</span>)}
+                        </span>
                       )}
                     </span>
                     <span className="cc small-strong">{formatCoins(u.balanceCoins)} CC</span>
@@ -182,7 +185,7 @@ function UserEditor({ id, onSaved }) {
           <legend><Icon name="tag" size={14} /> Solo para el admin <small>· el cliente no lo ve</small></legend>
           <div className="form-2">
             <label>Apodo<input value={f.adminAlias} onChange={set('adminAlias')} maxLength={80} placeholder="Cris el de Commander" /></label>
-            <label>Etiquetas<input value={f.tagsText} onChange={set('tagsText')} placeholder="commander, jueves, vip" /></label>
+            <label>Etiquetas<input value={f.tagsText} onChange={set('tagsText')} placeholder="commander, jueves, vip" /><small className="muted">#premium se pone y se quita sola según su premium.</small></label>
           </div>
         </fieldset>
         <div className="form-actions">

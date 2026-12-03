@@ -23,7 +23,8 @@ const userSchema = new mongoose.Schema(
     adminTags: {
       type: [String],
       default: [],
-      set: (list) => [...new Set((list || []).map((t) => String(t).trim().toLowerCase()).filter(Boolean))].slice(0, 20),
+      // «premium» no se guarda a mano: es automática según el premium activo (ver toAdmin)
+      set: (list) => [...new Set((list || []).map((t) => String(t).trim().replace(/^#/, '').toLowerCase()).filter((t) => t && t !== 'premium'))].slice(0, 20),
     },
     // Login social
     googleId: { type: String },

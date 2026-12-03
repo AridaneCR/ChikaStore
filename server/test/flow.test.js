@@ -521,3 +521,16 @@ test('comprar premium: 15 € y 1 mes', async () => {
   assert.equal((await call('/auth/me', { token: pobre })).data.user.premium, false);
   assert.equal((await call('/products/premium', { token: pobre })).status, 403);
 });
+
+test('etiqueta automática premium en el buscador de usuarios', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  const u = await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Zeta Vip', email: 'zeta@test.com', password: 'clave1234', premium: true, adminTags: ['premium', 'jueves'] } });
+  assert.deepEqual(u.data.adminTags, ['jueves']); // «premium» no se guarda a mano
+  const found = (await call('/admin/users?q=premium', { token: admin })).data;
+  assert.ok(found.some((x) => x.email === 'zeta@test.com'));
+  assert.ok(found.every((x) => x.premium));
+  assert.ok((await call('/admin/users?q=%23premiun', { token: admin })).data.some((x) => x.email === 'zeta@test.com'));
+  // Si caduca, deja de salir
+  await call(`/admin/users/${u.data.id}`, { method: 'PATCH', token: admin, body: { premiumUntil: new Date(Date.now() - 1000).toISOString() } });
+  assert.ok(!(await call('/admin/users?q=premium', { token: admin })).data.some((x) => x.email === 'zeta@test.com'));
+});

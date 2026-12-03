@@ -812,3 +812,4 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
   .premium-hero { flex-wrap: wrap; }
   .premium-renew { margin-left: 0; width: 100%; }
 }
+.admin-tags span.tag-premium { color: #8a5a00; background: #fff4d6; border-color: #f2d27a; }
