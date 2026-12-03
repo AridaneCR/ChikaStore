@@ -14,7 +14,7 @@ router.post('/', async (req, res) => {
   if (req.body?.currency === 'COINS' && !req.user.isPremium()) {
     throw new HttpError(403, 'Pagar con CHIKACOINS es solo para clientes premium. Paga en euros o pregunta en la tienda.');
   }
-  const order = await createOrder(req.user._id, req.body?.items, req.body?.currency, { premium: req.user.isPremium() });
+  const order = await createOrder(req.user._id, req.body?.items, req.body?.currency, { premium: req.user.isPremium(), useCoupon: Boolean(req.body?.useCoupon) });
   res.status(201).json(order);
 });
 

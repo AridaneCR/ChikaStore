@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import Icon, { Coin } from '../components/Icon';
+import CouponCard from '../components/CouponCard';
 import QuickEditProduct from '../components/QuickEditProduct';
 import { CodePill, Empty, Spinner, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -104,6 +105,7 @@ export function EventCard({ ev, onChanged, compact = false }) {
 }
 
 export default function Events() {
+  const { user } = useAuth();
   const [past, setPast] = useState(false);
   const [list, reload] = useEvents(past);
   const mine = (list || []).filter((e) => e.owned);
@@ -118,6 +120,7 @@ export default function Events() {
           <button role="tab" aria-selected={past} className={past ? 'on' : ''} onClick={() => setPast(true)}>Pasados</button>
         </div>
       </div>
+      {!past && user?.coupon?.available && <div className="profile-coupon"><CouponCard coupon={user.coupon} /></div>}
       {!past && mine.length > 0 && (
         <div className="notice"><Icon name="ticket" size={18} className="red" /> Tienes entrada para {mine.length === 1 ? 'un evento' : `${mine.length} eventos`}. Enseña el código del pedido en la tienda.</div>
       )}

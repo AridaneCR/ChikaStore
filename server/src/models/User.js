@@ -37,6 +37,22 @@ const userSchema = new mongoose.Schema(
     // premiumUntil = fecha en la que caduca; null = sin caducidad (puesto a mano por el admin)
     premium: { type: Boolean, default: false },
     premiumUntil: { type: Date, default: null },
+    // Cupón premium: 1 por periodo de premium, para una entrada de evento (hasta 6 €).
+    // Se sustituye por uno nuevo cada vez que se renueva el premium.
+    coupon: {
+      type: new mongoose.Schema(
+        {
+          code: { type: String, required: true },
+          valueCents: { type: Number, required: true, min: 0 },
+          issuedAt: { type: Date, default: Date.now },
+          expiresAt: { type: Date, default: null }, // fin del premium con el que se dio (null = sin caducidad)
+          usedAt: { type: Date, default: null },
+          order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', default: null },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   { timestamps: true }
 );
@@ -44,6 +60,12 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } });
 userSchema.index({ discordId: 1 }, { unique: true, partialFilterExpression: { discordId: { $type: 'string' } } });
 userSchema.index({ resetTokenHash: 1 }, { sparse: true });
+
+// ¿Puede usar ahora su cupón? (premium activo, sin usar y sin caducar)
+userSchema.methods.couponAvailable = function couponAvailable() {
+  const c = this.coupon;
+  return Boolean(c && !c.usedAt && this.isPremium() && (!c.expiresAt || c.expiresAt > new Date()));
+};
 
 // ¿Es premium ahora mismo? (marcado y sin caducar)
 userSchema.methods.isPremium = function isPremium() {
@@ -61,6 +83,15 @@ userSchema.methods.toPublic = function toPublic() {
     active: this.active,
     premium: this.isPremium(),
     premiumUntil: this.premium ? this.premiumUntil || null : null,
+    coupon: this.coupon
+      ? {
+        code: this.coupon.code,
+        valueCents: this.coupon.valueCents,
+        expiresAt: this.coupon.expiresAt || null,
+        usedAt: this.coupon.usedAt || null,
+        available: this.couponAvailable(),
+      }
+      : null,
     linked: { google: Boolean(this.googleId), discord: Boolean(this.discordId) },
     createdAt: this.createdAt,
   };

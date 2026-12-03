@@ -126,7 +126,8 @@ function OrderEditor({ order, onClose, onSaved }) {
   };
 
   const changed = order.items.some((i) => qty[i.product] !== undefined && Number(qty[i.product]) !== i.quantity);
-  const total = order.items.reduce((s, i) => s + i.unitPrice * (Number(qty[i.product] ?? i.quantity) || 0), 0);
+  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * (Number(qty[i.product] ?? i.quantity) || 0), 0);
+  const total = Math.max(0, subtotal - (order.discount?.amount || 0));
 
   return (
     <Modal title={`Pedido ${orderNo(order.orderNumber)}`} subtitle={formatDateTime(order.createdAt)} onClose={onClose} wide>
@@ -154,7 +155,7 @@ function OrderEditor({ order, onClose, onSaved }) {
               </tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={3}>Total</td><td className="num"><strong>{formatPrice(total, order.currency)}</strong></td></tr></tfoot>
+          <tfoot>{order.discount?.amount > 0 && <tr className="discount-row"><td colSpan={3}>Cupón premium <span className="mono muted">{order.discount.couponCode}</span></td><td className="num">−{formatPrice(order.discount.amount, order.currency)}</td></tr>}<tr><td colSpan={3}>Total</td><td className="num"><strong>{formatPrice(total, order.currency)}</strong></td></tr></tfoot>
         </table>
       </div>
       {editable && <p className="hint">Pon una cantidad a 0 para quitar el producto. Solo se pueden editar los pedidos sin pagar.</p>}

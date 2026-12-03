@@ -31,6 +31,9 @@ const orderSchema = new mongoose.Schema(
     adminNote: { type: String, default: '', maxlength: 500 },
     // Si es una suscripción premium ya activada: cómo estaba el cliente antes (para deshacerlo)
     premiumGrant: { type: mongoose.Schema.Types.Mixed, default: null },
+    // Descuento aplicado (cupón premium en una entrada): { amount, couponCode, label }
+    // total ya lo tiene restado
+    discount: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   { timestamps: true }
 );

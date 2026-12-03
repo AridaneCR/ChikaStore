@@ -85,6 +85,9 @@ export default function Orders() {
               <li key={i.product}><span>{i.quantity}× {i.name}</span><strong>{formatPrice(i.unitPrice * i.quantity, selected.currency)}</strong></li>
             ))}
           </ul>
+          {selected.discount?.amount > 0 && (
+            <div className="discount-row line"><span>Cupón premium</span><strong>−{formatPrice(selected.discount.amount, selected.currency)}</strong></div>
+          )}
           <div className="summary-total"><span>Total</span><strong>{formatPrice(selected.total, selected.currency)}</strong></div>
           <p className="muted">
             {selected.paidWith ? `Pagado con: ${PAID_WITH[selected.paidWith]}.` : 'Pendiente: págalo en la tienda al recogerlo.'}

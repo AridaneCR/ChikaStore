@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Coin } from '../components/Icon';
+import CouponCard from '../components/CouponCard';
 import { PremiumStar, Stat } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { formatCoins, formatDate, formatEur, initials } from '../utils/format';
@@ -33,6 +34,8 @@ export default function Profile() {
           )}
         </div>
       </div>
+
+      {user.premium && user.coupon && <div className="profile-coupon"><CouponCard coupon={user.coupon} /></div>}
 
       <div className="stat-row two">
         <Stat label="Saldo CHIKACOINS" value={<><Coin size={20} /> {formatCoins(user.balanceCoins)}</>} tone="cc" sub="Ganas 100 CC por cada euro pagado" />

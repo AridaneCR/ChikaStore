@@ -126,6 +126,13 @@ function UserEditor({ id, onSaved }) {
     } catch (err) { toast(err.message, 'bad'); } finally { setBusy(false); }
   };
 
+  const newCoupon = async () => {
+    try {
+      await api(`/admin/users/${id}/coupon`, { method: 'POST' });
+      await after('Cupón nuevo creado');
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+
   const isEur = topup.currency === 'EUR';
   const removing = topup.mode === 'remove';
   const current = isEur ? data.user.balanceEurCents : data.user.balanceCoins;
@@ -179,6 +186,18 @@ function UserEditor({ id, onSaved }) {
               <input type="date" value={f.premiumUntil} onChange={set('premiumUntil')} />
               <small className="muted">{!f.premiumUntil ? 'Vacío = sin caducidad.' : new Date(`${f.premiumUntil}T23:59:59`) < new Date() ? 'Caducado: ya no es premium.' : 'Se renueva 1 mes cada vez que compra premium.'}</small>
             </label>
+            <div className="field admin-coupon">
+              <span>Cupón de entrada</span>
+              {data.user.coupon ? (
+                <span className="admin-coupon-line">
+                  <span className="mono">{data.user.coupon.code}</span>
+                  <span className={`badge ${data.user.coupon.available ? 'badge-ok' : 'badge-muted'}`}>
+                    {data.user.coupon.usedAt ? 'Usado' : data.user.coupon.available ? 'Disponible' : 'Caducado'}
+                  </span>
+                </span>
+              ) : <span className="muted small">Sin cupón</span>}
+              {data.user.premium && <button type="button" className="link-btn" onClick={newCoupon}>Dar cupón nuevo</button>}
+            </div>
           </div>
         )}
         <fieldset className="admin-only">

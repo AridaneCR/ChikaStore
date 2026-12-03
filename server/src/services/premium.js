@@ -6,6 +6,23 @@ const Order = require('../models/Order');
 
 const PRICE_CENTS = () => Number(process.env.PREMIUM_PRICE_CENTS) || 1500;
 const MONTHS = 1;
+const COUPON_CENTS = () => Number(process.env.PREMIUM_COUPON_CENTS) || 600;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function randomCode() {
+  let s = '';
+  for (let i = 0; i < 8; i += 1) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return `PREM-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+
+/** Da al usuario un cupón nuevo (sustituye al anterior). No guarda: hay que hacer user.save() */
+async function issueCoupon(user) {
+  let code = randomCode();
+  // eslint-disable-next-line no-await-in-loop
+  for (let i = 0; i < 5 && (await User.exists({ 'coupon.code': code })); i += 1) code = randomCode();
+  user.coupon = { code, valueCents: COUPON_CENTS(), issuedAt: new Date(), expiresAt: user.premiumUntil || null, usedAt: null, order: null };
+  return user.coupon;
+}
 
 /** Suma meses sin saltar de mes (31 ene + 1 mes = 28/29 feb) */
 function addMonths(date, months) {
@@ -48,9 +65,13 @@ async function onPaid(order) {
   if (active && !user.premiumUntil) return; // premium sin caducidad: no hay nada que alargar
   const base = active ? user.premiumUntil : now;
   const until = addMonths(base, MONTHS);
-  const grant = { prevPremium: Boolean(user.premium), prevUntil: user.premiumUntil || null, until };
+  const prevCoupon = user.coupon ? (user.coupon.toObject ? user.coupon.toObject() : { ...user.coupon }) : null;
+  const grant = { prevPremium: Boolean(user.premium), prevUntil: user.premiumUntil || null, until, prevCoupon };
   user.premium = true;
   user.premiumUntil = until;
+  // Cada compra o renovación trae un cupón nuevo (el anterior deja de valer)
+  await issueCoupon(user);
+  grant.coupon = user.coupon.code;
   await user.save();
   await Order.updateOne({ _id: order._id }, { $set: { premiumGrant: grant } });
 }
@@ -64,6 +85,8 @@ async function onUnpaid(order) {
     if (user.premiumUntil && new Date(user.premiumUntil).getTime() === new Date(grant.until).getTime()) {
       user.premium = grant.prevPremium;
       user.premiumUntil = grant.prevUntil;
+      // Vuelve el cupón que tenía antes (el de este pago se anula)
+      if (user.coupon && user.coupon.code === grant.coupon) user.coupon = grant.prevCoupon || null;
     } else if (user.premiumUntil) {
       user.premiumUntil = addMonths(user.premiumUntil, -MONTHS); // se renovó después: se resta solo este mes
     }
@@ -72,4 +95,4 @@ async function onUnpaid(order) {
   await Order.updateOne({ _id: order._id }, { $set: { premiumGrant: null } });
 }
 
-module.exports = { PRICE_CENTS, MONTHS, addMonths, getPremiumProduct, premiumProductId, onPaid, onUnpaid };
+module.exports = { PRICE_CENTS, COUPON_CENTS, issueCoupon, MONTHS, addMonths, getPremiumProduct, premiumProductId, onPaid, onUnpaid };

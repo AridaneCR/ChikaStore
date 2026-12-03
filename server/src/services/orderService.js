@@ -126,18 +126,30 @@ async function insertOrderWithUniqueIds(data) {
  * - EUR:   si el saldo en € cubre el total se cobra y queda PAGADO (+ chikacoins de recompensa);
  *          si no, queda SIN PAGAR y se paga en la tienda física.
  */
-async function createOrder(userId, rawItems, currency, { premium: isPremium = false, subscription = false } = {}) {
+async function createOrder(userId, rawItems, currency, { premium: isPremium = false, subscription = false, useCoupon = false } = {}) {
   if (!['EUR', 'COINS'].includes(currency)) throw new HttpError(400, 'Moneda no válida');
 
   const lines = await buildLines(rawItems, currency, { premium: isPremium, subscription });
-  const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 
-  const tickets = await claimTickets(userId, lines);
+  // Cupón premium: descuenta hasta su valor (6 €) en la entrada más cara del carrito
+  let discount = null;
+  if (useCoupon) discount = await claimCoupon(userId, lines, currency);
+  const total = subtotal - (discount ? discount.amount : 0);
+
+  let tickets = [];
+  try {
+    tickets = await claimTickets(userId, lines);
+  } catch (err) {
+    if (discount) await releaseCoupon(userId, discount.couponCode);
+    throw err;
+  }
   let reserved = [];
   try {
     reserved = await reserveStock(lines);
   } catch (err) {
     if (tickets.length) await TicketHolder.deleteMany({ _id: { $in: tickets } });
+    if (discount) await releaseCoupon(userId, discount.couponCode);
     throw err;
   }
   let charged = null; // { field, amount }
@@ -176,7 +188,9 @@ async function createOrder(userId, rawItems, currency, { premium: isPremium = fa
       paidWith,
       paidAt: status === 'pagado' ? new Date() : null,
       coinsEarned,
+      discount,
     });
+    if (discount) await User.updateOne({ _id: userId, 'coupon.code': discount.couponCode }, { $set: { 'coupon.order': order._id } });
 
     const movements = [];
     if (charged) {
@@ -195,6 +209,7 @@ async function createOrder(userId, rawItems, currency, { premium: isPremium = fa
     if (charged) await credit(userId, charged.field, charged.amount);
     await releaseStock(reserved);
     if (tickets.length) await TicketHolder.deleteMany({ _id: { $in: tickets } });
+    if (discount) await releaseCoupon(userId, discount.couponCode);
     throw err;
   }
 }
@@ -218,6 +233,29 @@ async function claimTickets(userId, lines) {
     }
   }
   return claimed;
+}
+
+/* -------------------------- cupón premium -------------------------- */
+
+// Marca el cupón como usado (de forma atómica) y calcula el descuento
+async function claimCoupon(userId, lines, currency) {
+  const user = await User.findById(userId);
+  if (!user || !user.couponAvailable()) throw new HttpError(400, 'No tienes ningún cupón premium disponible');
+  const ticketLines = lines.filter((l) => l.product.kind === 'entrada' && l.unitPrice > 0);
+  if (!ticketLines.length) throw new HttpError(400, 'El cupón premium solo sirve para entradas de eventos');
+  const best = ticketLines.reduce((a, b) => (b.unitPrice > a.unitPrice ? b : a));
+  // 1 € = 100 CC: el valor del cupón en céntimos es el mismo número en CHIKACOINS
+  const amount = Math.min(user.coupon.valueCents, best.unitPrice);
+  const code = user.coupon.code;
+  const res = await User.updateOne({ _id: userId, 'coupon.code': code, 'coupon.usedAt': null }, { $set: { 'coupon.usedAt': new Date() } });
+  if (res.modifiedCount !== 1) throw new HttpError(409, 'El cupón ya se ha usado');
+  return { amount, couponCode: code, label: `Cupón premium · ${best.product.name}`, currency };
+}
+
+// Devuelve el cupón (si sigue siendo el actual del usuario)
+async function releaseCoupon(userId, code) {
+  if (!code) return;
+  await User.updateOne({ _id: userId, 'coupon.code': code }, { $set: { 'coupon.usedAt': null, 'coupon.order': null } });
 }
 
 /* ------------------------- gestión (admin) ------------------------- */
@@ -264,8 +302,9 @@ async function changeStatus(orderId, newStatus, adminId) {
 
   if (newStatus === 'cancelado') {
     await releaseStock(order.items.map((i) => ({ productId: i.product, quantity: i.quantity })));
-    // Al cancelar, el cliente puede volver a comprar la entrada
+    // Al cancelar, el cliente puede volver a comprar la entrada y recupera su cupón
     await TicketHolder.deleteMany({ order: order._id });
+    if (order.discount?.couponCode) await releaseCoupon(userId, order.discount.couponCode);
     if (order.status === 'pagado') {
       // Devolución: lo pagado vuelve al saldo (coins → coins; € de saldo o tienda → saldo en €)
       const field = order.currency === 'COINS' ? 'balanceCoins' : 'balanceEurCents';
@@ -352,7 +391,13 @@ async function updateItems(orderId, newItems) {
   const removedTickets = [...ticketIds].filter((id) => wanted.get(id) === 0);
   if (removedTickets.length) await TicketHolder.deleteMany({ order: order._id, event: { $in: removedTickets } });
   order.items = items;
-  order.total = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  // Si ya no queda ninguna entrada, el cupón vuelve al cliente
+  if (order.discount && removedTickets.length && removedTickets.length === ticketIds.size) {
+    await releaseCoupon(order.user, order.discount.couponCode);
+    order.discount = null;
+  }
+  order.total = Math.max(0, subtotal - (order.discount ? order.discount.amount : 0));
   await order.save();
   return order;
 }

@@ -8,6 +8,7 @@ const User = require('../models/User');
 const Movement = require('../models/Movement');
 const { buildReport } = require('../services/report');
 const TicketHolder = require('../models/TicketHolder');
+const { issueCoupon } = require('../services/premium');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { changeStatus, updateItems } = require('../services/orderService');
 const { HttpError } = require('../utils/money');
@@ -399,6 +400,11 @@ router.post('/users', async (req, res) => {
     adminTags: Array.isArray(req.body.adminTags) ? req.body.adminTags : [],
     ...balances,
   });
+  // Premium puesto a mano: también recibe su cupón
+  if (user.isPremium()) {
+    await issueCoupon(user);
+    await user.save();
+  }
 
   const movements = [];
   if (balances.balanceEurCents) movements.push({ user: user._id, currency: 'EUR', amount: balances.balanceEurCents, type: 'recarga', by: req.user._id, note: note || 'Saldo inicial' });
@@ -417,12 +423,16 @@ router.patch('/users/:id', async (req, res) => {
   for (const k of ['fullName', 'email', 'role', 'active', 'adminAlias']) {
     if (body[k] !== undefined) user[k] = body[k];
   }
+  const wasPremium = user.isPremium();
   if (body.premium !== undefined) user.premium = Boolean(body.premium);
   if (body.premiumUntil !== undefined) {
     const d = body.premiumUntil ? new Date(body.premiumUntil) : null;
     if (d && Number.isNaN(d.getTime())) throw new HttpError(400, 'Fecha de fin de premium no válida');
     user.premiumUntil = d;
   }
+  // Pasa a ser premium (a mano) → cupón nuevo. Si solo cambia la fecha, el cupón sigue y caduca con ella.
+  if (!wasPremium && user.isPremium()) await issueCoupon(user);
+  else if (user.coupon && !user.coupon.usedAt && body.premiumUntil !== undefined) user.coupon.expiresAt = user.premiumUntil || null;
   if (body.adminTags !== undefined) {
     if (!Array.isArray(body.adminTags)) throw new HttpError(400, 'Las etiquetas deben ser una lista');
     user.adminTags = body.adminTags;
@@ -445,6 +455,16 @@ router.patch('/users/:id', async (req, res) => {
 
   await user.save();
   if (movements.length) await Movement.insertMany(movements);
+  res.json(user.toAdmin());
+});
+
+// Cupón premium nuevo para el cliente (anula el anterior). Solo si es premium.
+router.post('/users/:id/coupon', async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) throw new HttpError(404, 'Usuario no encontrado');
+  if (!user.isPremium()) throw new HttpError(400, 'Solo los clientes premium tienen cupón');
+  await issueCoupon(user);
+  await user.save();
   res.json(user.toAdmin());
 });
 

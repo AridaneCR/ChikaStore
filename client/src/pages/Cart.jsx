@@ -26,6 +26,8 @@ export default function Cart() {
   // Aviso de entradas no reembolsables antes de pagar
   const [confirmTickets, setConfirmTickets] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  // Cupón premium (6 € en una entrada): marcado por defecto si se puede usar
+  const [useCoupon, setUseCoupon] = useState(true);
 
   if (!lines.length && !done) {
     return (
@@ -37,7 +39,19 @@ export default function Cart() {
   }
 
   const coins = currency === 'COINS';
-  const total = coins ? totals.coins : totals.eurCents;
+  const subtotal = coins ? totals.coins : totals.eurCents;
+  // El cupón se aplica a la entrada más cara del carrito, hasta su valor (1 € = 100 CC)
+  const couponTickets = lines.filter((l) => l.product.kind === 'entrada');
+  const bestTicketPrice = Math.max(0, ...couponTickets.map((l) => (coins ? l.product.priceCoins : l.product.priceEurCents) || 0));
+  const canUseCoupon = Boolean(user?.coupon?.available) && bestTicketPrice > 0;
+  const couponOn = canUseCoupon && useCoupon;
+  const discount = couponOn ? Math.min(user.coupon.valueCents, bestTicketPrice) : 0;
+  const total = subtotal - discount;
+  // Importe de cada forma de pago ya con el cupón (el cupón vale lo mismo en € y en CC)
+  const ticketPrice = (field) => Math.max(0, ...couponTickets.map((l) => l.product[field] || 0));
+  const couponFor = (field) => (canUseCoupon && useCoupon ? Math.min(user.coupon.valueCents, ticketPrice(field)) : 0);
+  const coinsTotal = totals.coins - couponFor('priceCoins');
+  const eurTotal = totals.eurCents - couponFor('priceEurCents');
   const balance = coins ? user.balanceCoins : user.balanceEurCents;
   const enough = balance >= total;
   const willBePaid = enough; // COINS sin saldo no deja comprar; EUR sin saldo queda pendiente
@@ -60,7 +74,7 @@ export default function Cart() {
     try {
       const order = await api('/orders', {
         method: 'POST',
-        body: { currency, items: lines.map((l) => ({ productId: l.product._id, quantity: l.quantity })) },
+        body: { currency, useCoupon: couponOn, items: lines.map((l) => ({ productId: l.product._id, quantity: l.quantity })) },
       });
       clear();
       await refresh();
@@ -105,30 +119,41 @@ export default function Cart() {
           <label className={`pay-option${coins ? ' selected' : ''}${coinsAllowed ? '' : ' disabled'}`}>
             <input type="radio" name="cur" checked={coins} disabled={!coinsAllowed} onChange={() => setCurrency('COINS')} />
             <span className="pay-head"><Coin size={16} /> CHIKACOINS</span>
-            <span className="pay-total cc">{coinsAllowed ? formatCoins(totals.coins) : '—'}</span>
+            <span className="pay-total cc">{coinsAllowed ? formatCoins(coinsTotal) : '—'}</span>
             <small>
               {!isPremium
                 ? <>Solo para clientes <strong>premium</strong> <PremiumStar user={{ premium: true }} size={13} />. Pregunta en la tienda cómo serlo.</>
                 : !coinsAllowed
                 ? <>No disponible: {euroOnly.map((l) => `«${l.product.name}»`).join(', ')} {euroOnly.length === 1 ? 'solo se vende' : 'solo se venden'} en euros.</>
-                : user.balanceCoins >= totals.coins
+                : user.balanceCoins >= coinsTotal
                 ? <>Se descuenta de tu saldo. El pedido queda <strong className="green">pagado</strong> al instante.</>
-                : <>No te llega el saldo: te faltan <strong>{formatCoins(totals.coins - user.balanceCoins)} CC</strong>.</>}
+                : <>No te llega el saldo: te faltan <strong>{formatCoins(coinsTotal - user.balanceCoins)} CC</strong>.</>}
             </small>
           </label>
 
           <label className={`pay-option${!coins ? ' selected' : ''}`}>
             <input type="radio" name="cur" checked={!coins} onChange={() => setCurrency('EUR')} />
             <span className="pay-head"><Icon name="wallet" size={16} className="blue" /> EUROS</span>
-            <span className="pay-total">{formatEur(totals.eurCents)}</span>
+            <span className="pay-total">{formatEur(eurTotal)}</span>
             <small>
-              {user.balanceEurCents >= totals.eurCents ? 'Se descuenta de tu saldo en €' : 'Pagas al recoger en tienda'} y ganas{' '}
-              <strong className="cc">+{formatCoins(totals.eurCents)} CC</strong>.
+              {user.balanceEurCents >= eurTotal ? 'Se descuenta de tu saldo en €' : 'Pagas al recoger en tienda'} y ganas{' '}
+              <strong className="cc">+{formatCoins(eurTotal)} CC</strong>.
             </small>
           </label>
 
+          {canUseCoupon && (
+            <label className="coupon-apply">
+              <input type="checkbox" checked={useCoupon} onChange={(e) => setUseCoupon(e.target.checked)} />
+              <span>
+                <strong><PremiumStar user={{ premium: true }} size={14} /> Usar mi cupón premium</strong>
+                <small>−{fmt(Math.min(user.coupon.valueCents, bestTicketPrice))} en la entrada · <span className="mono">{user.coupon.code}</span></small>
+              </span>
+            </label>
+          )}
+
           <dl className="summary">
-            <div><dt>Subtotal</dt><dd>{fmt(total)}</dd></div>
+            <div><dt>Subtotal</dt><dd>{fmt(subtotal)}</dd></div>
+            {discount > 0 && <div className="discount-row"><dt>Cupón premium</dt><dd>−{fmt(discount)}</dd></div>}
             <div><dt>Estado del pedido</dt><dd><StatusBadge status={willBePaid ? 'pagado' : 'sin_pagar'} user /></dd></div>
             <div><dt>Saldo tras la compra</dt><dd>{enough ? fmt(balance - total) : fmt(balance)}</dd></div>
           </dl>

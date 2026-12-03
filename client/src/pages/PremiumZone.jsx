@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, qs } from '../api';
 import Icon, { Coin } from '../components/Icon';
+import CouponCard from '../components/CouponCard';
 import ProductCard from '../components/ProductCard';
 import { CodePill, Empty, Modal, PremiumStar, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -70,6 +71,7 @@ function Upsell({ info, onBuy }) {
       <ul className="premium-perks">
         <li><Icon name="star" size={16} /> Productos exclusivos que solo pueden comprar los premium</li>
         <li><Coin size={16} /> Pagar tus pedidos con CHIKACOINS</li>
+        <li><Icon name="ticket" size={16} /> Un cupón de 6 € para una entrada de evento cada mes</li>
         <li><PremiumStar user={{ premium: true }} size={16} /> Estrella dorada junto a tu nombre</li>
       </ul>
       {!info ? <Spinner /> : info.pendingOrder ? (
@@ -134,6 +136,8 @@ export default function PremiumZone() {
           <button className="btn btn-dark premium-renew" onClick={() => setBuying(true)}>Renovar 1 mes · {formatEur(info.priceEurCents)}</button>
         )}
       </section>
+
+      {isPremium && user.coupon && <div className="profile-coupon"><CouponCard coupon={user.coupon} /></div>}
 
       {!isPremium ? (
         <Upsell info={info} onBuy={() => setBuying(true)} />

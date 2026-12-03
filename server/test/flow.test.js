@@ -534,3 +534,52 @@ test('etiqueta automática premium en el buscador de usuarios', async () => {
   await call(`/admin/users/${u.data.id}`, { method: 'PATCH', token: admin, body: { premiumUntil: new Date(Date.now() - 1000).toISOString() } });
   assert.ok(!(await call('/admin/users?q=premium', { token: admin })).data.some((x) => x.email === 'zeta@test.com'));
 });
+
+test('cupón premium: 6 € en una entrada, uno por periodo y nuevo al renovar', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  const soon = new Date(Date.now() + 864e5).toISOString();
+  const cara = (await call('/admin/events', { method: 'POST', token: admin, body: { name: 'Gran torneo', priceEurCents: 1000, priceCoins: 1000, startsAt: soon } })).data;
+  const barata = (await call('/admin/events', { method: 'POST', token: admin, body: { name: 'Quedada', priceEurCents: 400, priceCoins: 400, startsAt: soon } })).data;
+
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Cupi', email: 'cupi@test.com', password: 'clave1234', balanceEurCents: 10000 } });
+  const cupi = (await call('/auth/login', { method: 'POST', body: { identifier: 'cupi@test.com', password: 'clave1234' } })).data.token;
+  // Sin premium no hay cupón
+  assert.equal((await call('/auth/me', { token: cupi })).data.user.coupon, null);
+  assert.equal((await call('/orders', { method: 'POST', token: cupi, body: { currency: 'EUR', useCoupon: true, items: [{ productId: cara._id, quantity: 1 }] } })).status, 400);
+
+  // Compra premium → cupón de 6 €
+  await call('/premium/buy', { method: 'POST', token: cupi });
+  const c1 = (await call('/auth/me', { token: cupi })).data.user.coupon;
+  assert.equal(c1.valueCents, 600);
+  assert.equal(c1.available, true);
+  assert.match(c1.code, /^PREM-/);
+
+  // No vale para productos normales
+  const prod = (await call('/admin/products', { method: 'POST', token: admin, body: { name: 'Dado', priceEurCents: 200 } })).data;
+  assert.equal((await call('/orders', { method: 'POST', token: cupi, body: { currency: 'EUR', useCoupon: true, items: [{ productId: prod._id, quantity: 1 }] } })).status, 400);
+
+  // Se aplica a la entrada más cara: 10 € - 6 € = 4 € (+ 4 € de la barata = 8 €)
+  const o = await call('/orders', { method: 'POST', token: cupi, body: { currency: 'EUR', useCoupon: true, items: [{ productId: cara._id, quantity: 1 }, { productId: barata._id, quantity: 1 }] } });
+  assert.equal(o.status, 201);
+  assert.equal(o.data.total, 800);
+  assert.equal(o.data.discount.amount, 600);
+  assert.equal((await call('/auth/me', { token: cupi })).data.user.coupon.available, false);
+  // Ya usado
+  const ev3 = (await call('/admin/events', { method: 'POST', token: admin, body: { name: 'Otra', priceEurCents: 500, startsAt: soon } })).data;
+  assert.equal((await call('/orders', { method: 'POST', token: cupi, body: { currency: 'EUR', useCoupon: true, items: [{ productId: ev3._id, quantity: 1 }] } })).status, 400);
+
+  // Cancelar el pedido devuelve el cupón
+  await call(`/admin/orders/${o.data._id}`, { method: 'PATCH', token: admin, body: { status: 'cancelado' } });
+  assert.equal((await call('/auth/me', { token: cupi })).data.user.coupon.available, true);
+
+  // Entrada de 4 €: el descuento es 4 €, no 6 €
+  const o2 = await call('/orders', { method: 'POST', token: cupi, body: { currency: 'EUR', useCoupon: true, items: [{ productId: barata._id, quantity: 1 }] } });
+  assert.equal(o2.data.total, 0);
+  assert.equal(o2.data.discount.amount, 400);
+
+  // Renovar → cupón nuevo y disponible, con otro código
+  await call('/premium/buy', { method: 'POST', token: cupi });
+  const c2 = (await call('/auth/me', { token: cupi })).data.user.coupon;
+  assert.notEqual(c2.code, c1.code);
+  assert.equal(c2.available, true);
+});

@@ -813,3 +813,26 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
   .premium-renew { margin-left: 0; width: 100%; }
 }
 .admin-tags span.tag-premium { color: #8a5a00; background: #fff4d6; border-color: #f2d27a; }
+
+/* Cupón premium */
+.coupon-apply { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-top: 4px; border: 1px dashed #e0b84c; border-radius: var(--radius-sm); background: #fffaf0; cursor: pointer; }
+.coupon-apply input { margin-top: 3px; }
+.coupon-apply > span { display: grid; gap: 2px; }
+.coupon-apply strong { display: inline-flex; align-items: center; gap: 4px; color: #6b4600; }
+.coupon-apply .premium-star { margin: 0; }
+.coupon-apply small { color: var(--ink-2); }
+.discount-row dd, .discount-row strong, .discount-row td.num { color: var(--ok); font-weight: 700; }
+.discount-row.line { display: flex; justify-content: space-between; padding: 6px 0; }
+.coupon-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 2px dashed #e0b84c; background: #fffaf0; color: #3d2600; }
+.coupon-card.used { opacity: 0.65; border-color: var(--line-2); background: var(--surface-2); }
+.coupon-card .coupon-value { font-size: 1.5rem; font-weight: 900; white-space: nowrap; }
+.coupon-card .coupon-info { display: grid; gap: 2px; min-width: 0; }
+.coupon-card .coupon-info small { color: var(--ink-2); }
+.coupon-card .mono { font-weight: 800; letter-spacing: 0.06em; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.profile-coupon { margin: 0 0 16px; }
+.coupon-card .premium-star { margin: 0; flex: none; }
+@media (max-width: 640px) { .coupon-card { flex-wrap: wrap; } }
+.admin-coupon { margin: 0; align-content: start; }
+.admin-coupon-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.page .profile-coupon { margin: 16px 0; }
