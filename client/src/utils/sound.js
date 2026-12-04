@@ -16,6 +16,23 @@ export function unlockSound() {
   if (c && c.state === 'suspended') c.resume().catch(() => {});
 }
 
+/** ¿Puede sonar ya? (falso hasta el primer clic, salvo que el navegador permita la reproducción automática) */
+export function soundReady() {
+  const c = getCtx();
+  return Boolean(c && c.state === 'running');
+}
+
+/** Avisa cuando cambia si puede sonar o no. Devuelve la función para dejar de escuchar. */
+export function onSoundState(cb) {
+  const c = getCtx();
+  if (!c) return () => {};
+  const fn = () => cb(c.state === 'running');
+  c.addEventListener('statechange', fn);
+  // Si el navegador tiene permitida la reproducción automática, arranca sin clic
+  if (c.state === 'suspended') c.resume().then(fn).catch(() => {});
+  return () => c.removeEventListener('statechange', fn);
+}
+
 if (typeof window !== 'undefined') {
   const once = () => {
     unlockSound();

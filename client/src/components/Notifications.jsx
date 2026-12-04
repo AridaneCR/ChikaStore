@@ -18,7 +18,7 @@ const openOrder = (n) => navigate(`/admin?q=${encodeURIComponent(n.orderCode || 
 
 /** Campana con el número de avisos sin leer y la lista desplegable (solo admin) */
 export function NotificationBell({ dark = false }) {
-  const { enabled, items, unread, markRead, sound, setSound } = useNotifications();
+  const { enabled, items, unread, markRead, sound, setSound, permission, askPermission } = useNotifications();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -30,7 +30,6 @@ export function NotificationBell({ dark = false }) {
   }, [open]);
 
   if (!enabled) return null;
-  const canBrowser = 'Notification' in window && Notification.permission === 'default';
 
   return (
     <div className={`notif${dark ? ' notif-dark' : ''}`} ref={ref}>
@@ -59,9 +58,10 @@ export function NotificationBell({ dark = false }) {
           )}
           <div className="notif-foot">
             <label className="check"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); if (e.target.checked) playChime(); }} /> Sonido</label>
-            {canBrowser && (
-              <button type="button" className="link-btn" onClick={() => Notification.requestPermission()}>Avisos aunque la pestaña no esté a la vista</button>
+            {permission === 'default' && (
+              <button type="button" className="link-btn" onClick={askPermission}>Activar avisos del sistema</button>
             )}
+            {permission === 'granted' && <small className="muted">Avisos del sistema activados</small>}
           </div>
         </div>
       )}
@@ -71,10 +71,21 @@ export function NotificationBell({ dark = false }) {
 
 /** Ventanitas emergentes de los avisos nuevos (abajo a la izquierda) */
 export function NotificationPopups() {
-  const { enabled, popups, dismiss, markRead } = useNotifications();
-  if (!enabled || !popups.length) return null;
+  const { enabled, popups, dismiss, markRead, sound, audioReady, enableSound, permission, askPermission } = useNotifications();
+  const blocked = enabled && sound && !audioReady;
+  if (!enabled || (!popups.length && !blocked)) return null;
   return createPortal(
     <div className="notif-popups" aria-live="polite">
+      {blocked && (
+        <div className="notif-unlock">
+          <button type="button" className="notif-unlock-main" onClick={enableSound}>
+            <span aria-hidden="true">🔇</span> Pulsa aquí para activar el sonido de los avisos
+          </button>
+          {permission === 'default' && (
+            <button type="button" className="notif-unlock-sub" onClick={askPermission}>o activa los avisos del sistema (suenan sin clic)</button>
+          )}
+        </div>
+      )}
       {popups.map((n) => (
         <div key={n._id} className="notif-popup" role="alert">
           <span className="notif-popup-icon"><Icon name="bell" size={18} /></span>

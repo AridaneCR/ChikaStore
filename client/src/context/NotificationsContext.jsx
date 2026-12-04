@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { playChime } from '../utils/sound';
+import { onSoundState, playChime, soundReady, unlockSound } from '../utils/sound';
 import { useAuth } from './AuthContext';
 
 // Avisos para el admin: se consultan cada 15 s mientras tenga la web abierta
@@ -25,6 +25,27 @@ export function NotificationsProvider({ children }) {
   const gen = useRef(0); // al cambiar de usuario se ignoran las respuestas antiguas
   const soundRef = useRef(sound);
   soundRef.current = sound;
+  // El navegador bloquea el sonido hasta el primer clic en la página
+  const [audioReady, setAudioReady] = useState(false);
+  const audioRef = useRef(false);
+  audioRef.current = audioReady;
+  const [permission, setPermission] = useState(() => ('Notification' in window ? Notification.permission : 'unsupported'));
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    setAudioReady(soundReady());
+    return onSoundState(setAudioReady);
+  }, [isAdmin]);
+
+  const enableSound = () => {
+    unlockSound();
+    playChime();
+  };
+
+  const askPermission = async () => {
+    if (!('Notification' in window)) return;
+    try { setPermission(await Notification.requestPermission()); } catch { /* */ }
+  };
 
   const setSound = (on) => {
     setSoundState(on);
@@ -50,8 +71,10 @@ export function NotificationsProvider({ children }) {
       setPopups((p) => [...fresh, ...p].slice(0, 4));
       fresh.forEach((n) => setTimeout(() => dismiss(n._id), 20000));
       if (soundRef.current) playChime();
-      // Si la pestaña no está a la vista, aviso del sistema (si se dio permiso)
-      if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      // Aviso del sistema (con su propio sonido) si la pestaña no está a la vista
+      // o si el navegador todavía no deja sonar a la web (falta el primer clic)
+      const muted = soundRef.current && !audioRef.current;
+      if ((document.hidden || muted) && 'Notification' in window && Notification.permission === 'granted') {
         fresh.forEach((n) => { try { new Notification(n.title, { body: n.body, icon: '/favicon-64.png', tag: n._id }); } catch { /* */ } });
       }
     } catch {
@@ -88,7 +111,7 @@ export function NotificationsProvider({ children }) {
     } catch { /* */ }
   };
 
-  const value = { enabled: isAdmin, items, unread, popups, dismiss, markRead, sound, setSound };
+  const value = { enabled: isAdmin, items, unread, popups, dismiss, markRead, sound, setSound, audioReady, enableSound, permission, askPermission };
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 

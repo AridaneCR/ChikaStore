@@ -870,3 +870,7 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; accent-
 @keyframes notif-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes notif-ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-15deg); } 40% { transform: rotate(13deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) { .notif-popup, .notif-popup-icon { animation: none; } }
+.notif-unlock { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: #fff8e1; border: 1px solid #f6c343; box-shadow: 0 10px 26px rgba(0,0,0,.16); }
+.notif-unlock button { background: none; border: 0; padding: 0; text-align: left; font: inherit; cursor: pointer; color: #3d2600; }
+.notif-unlock-main { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.notif-unlock-sub { font-size: .82rem; text-decoration: underline; color: #7a5300 !important; padding-left: 26px !important; }
