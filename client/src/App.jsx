@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Icon from './components/Icon';
 import Navbar from './components/Navbar';
+import { NotificationPopups } from './components/Notifications';
 import { Spinner, Toasts } from './components/ui';
 import { useAuth } from './context/AuthContext';
 import Admin from './pages/admin/Admin';
@@ -71,6 +72,7 @@ export default function App() {
     return (
       <>
         <Admin path={path} query={route.query} />
+        <NotificationPopups />
         <Toasts />
       </>
     );
@@ -90,6 +92,7 @@ export default function App() {
         <span>© ChikakuShop · Reserva online, paga y recoge en la tienda</span>
         <span>1 € = 100 CHIKACOINS</span>
       </footer>
+      <NotificationPopups />
       <Toasts />
     </>
   );

@@ -1,6 +1,7 @@
 import Icon from '../../components/Icon';
 import { Brand } from '../../components/Navbar';
 import { useAuth } from '../../context/AuthContext';
+import { NotificationBell } from '../../components/Notifications';
 import AdminEvents from './AdminEvents';
 import AdminProducts from './AdminProducts';
 import AdminUsers from './AdminUsers';
@@ -21,7 +22,10 @@ export default function Admin({ path, query = {} }) {
   return (
     <div className="admin">
       <aside className="sidebar">
-        <Brand dark sub="Administración" />
+        <div className="sidebar-top">
+          <Brand dark sub="Administración" />
+          <NotificationBell dark />
+        </div>
         <nav aria-label="Administración">
           {TABS.map(([p, label, icon]) => (
             <a key={p} href={`#${p}`} className={p === tab[0] ? 'active' : ''}>

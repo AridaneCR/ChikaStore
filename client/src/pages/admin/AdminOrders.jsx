@@ -11,8 +11,8 @@ const NEXT = {
   cancelado: [],
 };
 
-export default function AdminOrders({ onChange }) {
-  const [q, setQ] = useState('');
+export default function AdminOrders({ onChange, initialQ = '' }) {
+  const [q, setQ] = useState(initialQ);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);

@@ -8,6 +8,7 @@ const User = require('../models/User');
 const Movement = require('../models/Movement');
 const { buildReport } = require('../services/report');
 const TicketHolder = require('../models/TicketHolder');
+const Notification = require('../models/Notification');
 const { issueCoupon } = require('../services/premium');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { changeStatus, updateItems } = require('../services/orderService');
@@ -271,6 +272,26 @@ router.get('/events/:id/attendees', async (req, res) => {
     .populate('order', 'orderNumber code status total currency')
     .lean();
   res.json(holders.map((h) => ({ id: h._id, at: h.createdAt, user: h.user, order: h.order })));
+});
+
+/* ================================= AVISOS ================================ */
+
+// Últimos avisos y cuántos sin leer. ?after=<id> → solo los más nuevos que ese (para el sondeo)
+router.get('/notifications', async (req, res) => {
+  const filter = {};
+  if (req.query.after && mongoose.isValidObjectId(req.query.after)) filter._id = { $gt: req.query.after };
+  const [items, unread] = await Promise.all([
+    Notification.find(filter).sort({ _id: -1 }).limit(30).lean(),
+    Notification.countDocuments({ readAt: null }),
+  ]);
+  res.json({ items, unread });
+});
+
+// Marcar como leídos: { ids: [...] } o todos si no se indican
+router.post('/notifications/read', async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((i) => mongoose.isValidObjectId(i)) : null;
+  await Notification.updateMany({ readAt: null, ...(ids ? { _id: { $in: ids } } : {}) }, { $set: { readAt: new Date() } });
+  res.json({ unread: await Notification.countDocuments({ readAt: null }) });
 });
 
 /* ================================ PEDIDOS ================================ */

@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { href, navigate } from '../router';
 import { formatCoins, formatEur, initials } from '../utils/format';
 import { PremiumStar } from './ui';
+import { NotificationBell } from './Notifications';
 
 export function Brand({ sub = 'Cartas · Juegos · Snacks · Y más', dark = false }) {
   return (
@@ -60,6 +61,7 @@ export default function Navbar({ route }) {
         </nav>
 
         <div className="header-actions">
+          <NotificationBell />
           <a href="#/escanear" className={`icon-btn nav-scan${route.path === '/escanear' ? ' on' : ''}`} aria-label="Escanear código de barras" title="Escanear código de barras">
             <Icon name="barcode" size={20} />
           </a>

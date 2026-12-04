@@ -16,7 +16,7 @@ function scopeLabel(period, today) {
   return `año ${today.slice(0, 4)}`;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ query = {} }) {
   const [period, setPeriod] = useState('month');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -69,7 +69,7 @@ export default function Dashboard() {
         </>
       )}
 
-      <AdminOrders onChange={() => setTick((t) => t + 1)} />
+      <AdminOrders key={query.q || ''} initialQ={query.q || ''} onChange={() => setTick((t) => t + 1)} />
     </>
   );
 }

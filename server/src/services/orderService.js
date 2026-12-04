@@ -6,6 +6,7 @@ const Counter = require('../models/Counter');
 const Movement = require('../models/Movement');
 const TicketHolder = require('../models/TicketHolder');
 const premium = require('./premium');
+const Notification = require('../models/Notification');
 const { generateOrderCode } = require('./orderCode');
 const { coinsEarnedForCents, HttpError } = require('../utils/money');
 
@@ -203,6 +204,7 @@ async function createOrder(userId, rawItems, currency, { premium: isPremium = fa
     if (movements.length) await Movement.insertMany(movements);
     if (tickets.length) await TicketHolder.updateMany({ _id: { $in: tickets } }, { order: order._id });
     if (status === 'pagado') await premium.onPaid(order);
+    await notifyPremiumOrder(userId, order, lines);
 
     return order;
   } catch (err) {
@@ -233,6 +235,28 @@ async function claimTickets(userId, lines) {
     }
   }
   return claimed;
+}
+
+/* --------------------------- avisos admin --------------------------- */
+
+// Un cliente premium ha reservado productos exclusivos premium → aviso para el admin
+async function notifyPremiumOrder(userId, order, lines) {
+  const exclusive = lines.filter((l) => l.product.premiumOnly);
+  if (!exclusive.length) return;
+  try {
+    const user = await User.findById(userId, { fullName: 1 }).lean();
+    const what = exclusive.map((l) => `${l.quantity > 1 ? `${l.quantity}× ` : ''}${l.product.name}`).join(', ');
+    await Notification.create({
+      type: 'premium_order',
+      title: `★ ${user?.fullName || 'Un cliente premium'} ha reservado ${exclusive.length === 1 ? 'un producto premium' : `${exclusive.length} productos premium`}`,
+      body: `${what} · pedido ${order.code}${order.status === 'pagado' ? ' (pagado)' : ' (pendiente de pago)'}`,
+      user: userId,
+      order: order._id,
+      orderCode: order.code,
+    });
+  } catch (err) {
+    console.error('No se pudo crear el aviso:', err.message); // el pedido sigue adelante
+  }
 }
 
 /* -------------------------- cupón premium -------------------------- */

@@ -583,3 +583,30 @@ test('cupón premium: 6 € en una entrada, uno por periodo y nuevo al renovar',
   assert.notEqual(c2.code, c1.code);
   assert.equal(c2.available, true);
 });
+
+test('aviso al admin cuando un premium reserva un producto premium', async () => {
+  const admin = (await call('/auth/login', { method: 'POST', body: { identifier: 'admin3@test.com', password: 'adminadmin' } })).data.token;
+  const before = (await call('/admin/notifications', { token: admin })).data;
+  const last = before.items[0]?._id;
+  const excl = (await call('/admin/products', { method: 'POST', token: admin, body: { name: 'Carpeta dorada', priceEurCents: 1500, premiumOnly: true } })).data;
+  const normal = (await call('/admin/products', { method: 'POST', token: admin, body: { name: 'Lápiz', priceEurCents: 100 } })).data;
+  await call('/admin/users', { method: 'POST', token: admin, body: { fullName: 'Avisa Vip', email: 'avisa@test.com', password: 'clave1234', premium: true } });
+  const vip = (await call('/auth/login', { method: 'POST', body: { identifier: 'avisa@test.com', password: 'clave1234' } })).data.token;
+
+  // Producto normal: sin aviso
+  await call('/orders', { method: 'POST', token: vip, body: { currency: 'EUR', items: [{ productId: normal._id, quantity: 1 }] } });
+  assert.equal((await call(`/admin/notifications${last ? `?after=${last}` : ''}`, { token: admin })).data.items.length, 0);
+
+  // Producto premium: aviso
+  const o = await call('/orders', { method: 'POST', token: vip, body: { currency: 'EUR', items: [{ productId: excl._id, quantity: 2 }] } });
+  const now = (await call(`/admin/notifications${last ? `?after=${last}` : ''}`, { token: admin })).data;
+  assert.equal(now.items.length, 1);
+  assert.match(now.items[0].title, /Avisa Vip/);
+  assert.match(now.items[0].body, /2× Carpeta dorada/);
+  assert.equal(now.items[0].orderCode, o.data.code);
+  assert.ok(now.unread >= 1);
+  const read = await call('/admin/notifications/read', { method: 'POST', token: admin, body: {} });
+  assert.equal(read.data.unread, 0);
+  // Un cliente no puede ver los avisos
+  assert.equal((await call('/admin/notifications', { token: vip })).status, 403);
+});
